@@ -25,7 +25,7 @@ export const LEVELS = [
   'Livre',
 ];
 
-export const INTERNAL_EMAIL_DOMAIN = 'bddance.local';
+export const INTERNAL_EMAIL_DOMAIN = 'bddance.com';
 
 export function normalizeText(str) {
   return str
