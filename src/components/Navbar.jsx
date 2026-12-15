@@ -21,7 +21,7 @@ export default function Navbar({ session, profile }) {
           </div>
           <div>
             <span className="font-bold text-slate-900 text-lg tracking-tight block leading-none">
-              Escola de Dança
+              Beth Dorça Dance
             </span>
             <span className="text-xs text-slate-500">Grade Oficial de Horários</span>
           </div>

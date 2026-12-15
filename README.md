@@ -1,4 +1,4 @@
-# Sistema de Gestão de Horários — Escola de Dança (MVP)
+# Sistema de Gestão de Horários — Beth Dorça Dance (BDDance)
 
 Aplicação web em **React + Vite + Tailwind CSS + Supabase** cobrindo todas as histórias de usuário da V1:
 - **Visualizador Comum (`/`):** Consulta pública da grade semanal (09h–12h e 17h–21h) com filtros por modalidade, dia e turno.
@@ -17,7 +17,7 @@ Aplicação web em **React + Vite + Tailwind CSS + Supabase** cobrindo todas as 
 
 3. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 
-4. Para criar o primeiro usuário **Secretaria**, crie um usuário no painel Authentication do Supabase (ex: `secretaria.geral@escola.local`) e insira o ID correspondente na tabela `profiles` com `role = 'secretaria'`.
+4. Para criar o primeiro usuário **Secretaria**, crie um usuário no painel Authentication do Supabase (ex: `secretaria.geral@bddance.local`) e insira o ID correspondente na tabela `profiles` com `role = 'secretaria'`.
 
 5. Inicie o servidor de desenvolvimento:
    ```bash

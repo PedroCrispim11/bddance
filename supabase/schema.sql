@@ -1,5 +1,5 @@
 -- ============================================================================
--- SCHEMA COMPLETO - GESTÃO DE HORÁRIOS ESCOLA DE DANÇA (V1 + GANCHO V2)
+-- SCHEMA COMPLETO - GESTÃO DE HORÁRIOS BETH DORÇA DANCE / BDDANCE (V1 + GANCHO V2)
 -- ============================================================================
 
 -- 1. Tabela de Perfis (Professores e Secretaria)
