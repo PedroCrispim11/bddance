@@ -137,49 +137,49 @@ const FACULTY = [
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Andrey Oliveira',
     specialty: 'Ballet Clássico',
     bio: 'Andrey Oliveira é bailarino, professor e coreógrafo com atuação destacada na cena da dança em Uberaba (MG) e região. Atualmente integra o corpo docente da Beth Dorça Dance e possui trajetória marcada pela pesquisa do movimento, interpretação cênica e criação coreográfica, com passagens pelo elenco da Cia Estável Promodança (2023/2024) e trabalhos desenvolvidos junto à Companhia Balé Oficina. Paralelamente à carreira artística, é graduando em Ciências Biológicas pela Universidade Federal do Triângulo Mineiro (UFTM).',
     photo: '/andrey-oliveira.jpeg',
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Edson Fernandes',
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Emerson Mariano',
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Helena Assis',
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Jennifer Hane',
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
   {
     name: 'Will "Anne" Rodrigues',
     specialty: 'Lorem ipsum',
     bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     photo: null,
-    classes: ['Lorem ipsum dolor', 'Consectetur adipiscing', 'Sed do eiusmod'],
+    classes: [],
   },
 ];
 
@@ -700,19 +700,25 @@ export default function Home() {
                   Turmas sob responsabilidade
                 </h4>
                 <div className="space-y-2">
-                  {selectedTeacher.classes.map((cls) => (
-                    <Link
-                      key={cls}
-                      to={`/grade?modalidade=${encodeURIComponent(cls)}`}
-                      onClick={() => setSelectedTeacher(null)}
-                      className="flex items-center justify-between rounded-md border border-[#C5A059]/45 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 shadow-sm transition hover:border-[#C5A059] hover:text-[#9A7630]"
-                    >
-                      <span>{cls}</span>
-                      <span className="text-[11px] uppercase tracking-wider text-[#9A7630]">
-                        Ver na grade
-                      </span>
-                    </Link>
-                  ))}
+                  {selectedTeacher.classes?.length > 0 ? (
+                    selectedTeacher.classes.map((cls) => (
+                      <Link
+                        key={cls}
+                        to={`/grade?modalidade=${encodeURIComponent(cls)}`}
+                        onClick={() => setSelectedTeacher(null)}
+                        className="flex items-center justify-between rounded-md border border-[#C5A059]/45 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 shadow-sm transition hover:border-[#C5A059] hover:text-[#9A7630]"
+                      >
+                        <span>{cls}</span>
+                        <span className="text-[11px] uppercase tracking-wider text-[#9A7630]">
+                          Ver na grade
+                        </span>
+                      </Link>
+                    ))
+                  ) : (
+                    <p className="rounded-md border border-dashed border-[#C5A059]/45 bg-white px-4 py-3 text-center text-xs text-neutral-500">
+                      Nenhuma modalidade atribuída no momento.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

@@ -92,6 +92,12 @@ export default function PublicSchedule() {
     new Set(schedules.map((s) => s.modalities?.name).filter(Boolean))
   );
 
+  useEffect(() => {
+    if (!loading && selectedModality !== 'ALL' && !modalityOptions.includes(selectedModality)) {
+      setSelectedModality('ALL');
+    }
+  }, [loading, schedules]);
+
   const filteredSchedules = schedules.filter((item) => {
     if (selectedModality !== 'ALL' && item.modalities?.name !== selectedModality) {
       return false;
