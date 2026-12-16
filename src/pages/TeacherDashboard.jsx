@@ -108,201 +108,208 @@ export default function TeacherDashboard({ profile }) {
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Olá, Prof. {profile?.full_name}
-        </h1>
-        <p className="text-slate-600 text-sm mt-1">
-          Gerencie suas turmas e horários semanais (aulas de 1 hora • 09h–12h e 17h–21h)
-        </p>
-      </div>
-
-      {feedback.text && (
-        <div
-          className={`mb-6 px-4 py-3 rounded-xl text-sm flex items-center gap-2 border ${
-            feedback.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-          }`}
-        >
-          {feedback.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          )}
-          <span>{feedback.text}</span>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+      <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <p className="text-[#D8B878] uppercase tracking-[0.24em] text-xs font-medium">
+            Portal do Professor
+          </p>
+          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-normal text-white">
+            Olá, Prof. {profile?.full_name}
+          </h1>
+          <p className="mt-1.5 text-sm text-neutral-300">
+            Gerencie suas turmas e horários semanais (aulas de 1 hora • 09h–12h e 17h–21h)
+          </p>
         </div>
-      )}
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Formulário US02 / US03 */}
-        <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
-          <h2 className="font-bold text-slate-900 text-lg mb-4">
-            {editingId ? 'Editar Horário' : 'Cadastrar Novo Horário'}
-          </h2>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {feedback.text && (
+          <div
+            className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${
+              feedback.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            }`}
+          >
+            {feedback.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+        )}
 
-          <form onSubmit={handleSave} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Dia da Semana
-              </label>
-              <select
-                value={dayOfWeek}
-                onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
-              >
-                {DAYS_OF_WEEK.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Formulário US02 / US03 */}
+          <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm h-fit">
+            <h2 className="font-serif font-normal text-neutral-900 text-xl mb-4">
+              {editingId ? 'Editar Horário' : 'Cadastrar Novo Horário'}
+            </h2>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Bloco de Horário (1h)
-              </label>
-              <select
-                value={startHour}
-                onChange={(e) => setStartHour(Number(e.target.value))}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
-              >
-                {VALID_SLOTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label} ({s.shift})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Modalidade
-              </label>
-              <select
-                value={modalityId}
-                onChange={(e) => setModalityId(e.target.value)}
-                required
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
-              >
-                {modalities.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Nível da Turma
-              </label>
-              <select
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
-              >
-                {LEVELS.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {lvl}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl text-sm transition"
-              >
-                <Plus className="w-4 h-4" />
-                {editingId ? 'Salvar Alterações' : 'Cadastrar Horário'}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-sm hover:bg-slate-50"
+            <form onSubmit={handleSave} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Dia da Semana
+                </label>
+                <select
+                  value={dayOfWeek}
+                  onChange={(e) => setDayOfWeek(Number(e.target.value))}
+                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
                 >
-                  Cancelar
+                  {DAYS_OF_WEEK.map((d) => (
+                    <option key={d.value} value={d.value}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Bloco de Horário (1h)
+                </label>
+                <select
+                  value={startHour}
+                  onChange={(e) => setStartHour(Number(e.target.value))}
+                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                >
+                  {VALID_SLOTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label} ({s.shift})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Modalidade
+                </label>
+                <select
+                  value={modalityId}
+                  onChange={(e) => setModalityId(e.target.value)}
+                  required
+                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                >
+                  {modalities.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Nível da Turma
+                </label>
+                <select
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                >
+                  {LEVELS.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {lvl}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#C5A059] hover:bg-[#d6b36c] text-black font-semibold py-2.5 rounded-md text-sm transition"
+                >
+                  <Plus className="w-4 h-4" />
+                  {editingId ? 'Salvar Alterações' : 'Cadastrar Horário'}
                 </button>
-              )}
-            </div>
-          </form>
-        </section>
 
-        {/* Lista de Aulas do Professor US01 */}
-        <section className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 className="font-bold text-slate-900 text-lg mb-4">
-            Minhas Turmas Cadastradas ({myClasses.length})
-          </h2>
-
-          {loading ? (
-            <p className="text-slate-500 text-sm">Carregando suas turmas...</p>
-          ) : myClasses.length === 0 ? (
-            <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl text-slate-500 text-sm">
-              Você ainda não cadastrou nenhum horário. Use o formulário ao lado para começar.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {myClasses.map((cls) => {
-                const dayLabel = DAYS_OF_WEEK.find((d) => d.value === cls.day_of_week)?.label;
-                const slotLabel = VALID_SLOTS.find((s) => s.value === cls.start_hour)?.label;
-
-                return (
-                  <div
-                    key={cls.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 hover:border-slate-300 transition"
-                    style={{
-                      borderLeftWidth: '5px',
-                      borderLeftColor: cls.modalities?.color_hex || '#2563EB',
-                    }}
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="px-4 py-2.5 border border-neutral-300 hover:border-[#C5A059] text-neutral-700 rounded-md text-sm bg-white transition"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900">
-                          {cls.modalities?.name}
-                        </span>
-                        <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-medium">
-                          {cls.level}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-sm text-slate-600 mt-1">
-                        <span className="font-medium">{dayLabel}</span>
-                        <span>•</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {slotLabel}
-                        </span>
-                      </div>
-                    </div>
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </form>
+          </section>
 
-                    <div className="flex items-center gap-2 self-end sm:self-center">
-                      <button
-                        onClick={() => startEdit(cls)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Editar
-                      </button>
-                      <button
-                        onClick={() => handleDelete(cls.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-lg transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Excluir
-                      </button>
+          {/* Lista de Aulas do Professor US01 */}
+          <section className="lg:col-span-2 bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
+            <h2 className="font-serif font-normal text-neutral-900 text-xl mb-4">
+              Minhas Turmas Cadastradas ({myClasses.length})
+            </h2>
+
+            {loading ? (
+              <p className="text-neutral-500 text-sm">Carregando suas turmas...</p>
+            ) : myClasses.length === 0 ? (
+              <div className="text-center py-12 border border-dashed border-[#C5A059]/45 rounded-md text-neutral-500 text-sm">
+                Você ainda não cadastrou nenhum horário. Use o formulário ao lado para começar.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {myClasses.map((cls) => {
+                  const dayLabel = DAYS_OF_WEEK.find((d) => d.value === cls.day_of_week)?.label;
+                  const slotLabel = VALID_SLOTS.find((s) => s.value === cls.start_hour)?.label;
+
+                  return (
+                    <div
+                      key={cls.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md border border-[#C5A059]/45 bg-white hover:border-[#C5A059] transition"
+                      style={{
+                        borderLeftWidth: '5px',
+                        borderLeftColor: cls.modalities?.color_hex || '#C5A059',
+                      }}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-serif font-medium text-neutral-900 text-base">
+                            {cls.modalities?.name}
+                          </span>
+                          <span className="text-xs bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630] px-2.5 py-0.5 rounded-full font-medium">
+                            {cls.level}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-sm text-neutral-600 mt-1">
+                          <span className="font-medium">{dayLabel}</span>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-[#9A7630]" />
+                            {slotLabel}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-end sm:self-center">
+                        <button
+                          onClick={() => startEdit(cls)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 bg-white border border-neutral-300 hover:border-[#C5A059] px-3 py-2 rounded-md transition"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Editar
+                        </button>
+                        <button
+                          onClick={() => handleDelete(cls.id)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 px-3 py-2 rounded-md transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Excluir
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
   );
 }

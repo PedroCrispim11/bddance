@@ -1,0 +1,25 @@
+cat << 'EOF' > .gitignore
+# Dependências e builds
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.*.local
+
+# Contexto local de IA e scripts internos
+CONTEXTO_PROJETO.md
+.agent/
+.gemini/
+.antigravity/
+deploy.sh
+
+# Logs e sistema
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+EOF

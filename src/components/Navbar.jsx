@@ -1,99 +1,106 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Calendar, LogIn, LogOut, LayoutDashboard, UserCheck } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Calendar, Lock, Menu, X } from 'lucide-react';
 
-export default function Navbar({ session, profile }) {
-  const navigate = useNavigate();
+export default function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
-  async function handleLogout() {
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
-    navigate('/');
-  }
-
-  const navLinkClass = ({ isActive }) =>
-    `text-xs sm:text-sm font-medium tracking-wide px-3 py-2 rounded transition-colors ${
-      isActive
-        ? 'text-[#E5C585] border-b-2 border-[#C5A059] rounded-none'
-        : 'text-neutral-300 hover:text-white'
-    }`;
+  const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#C5A059]/30 bg-[#0A0A0A]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Marca / Logo */}
-        <Link to="/" className="flex items-center gap-3 group">
+    <header className="sticky top-0 z-50 border-b border-[#C5A059]/35 bg-[#0A0A0A]/95 text-white backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        {/* Marca */}
+        <Link to="/" className="flex items-center gap-3">
           <img
             src="/logo-bddance.png"
             alt="Beth Dorça Dance"
-            className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
+            className="h-9 w-auto object-contain"
           />
-          <div className="hidden sm:block">
-            <span className="block font-serif text-base font-medium tracking-wider text-white leading-none">
-              BETH DORÇA DANCE
+          <div className="leading-tight">
+            <span className="block font-serif text-sm font-semibold tracking-[0.14em] text-white uppercase">
+              Beth Dorça Dance
             </span>
-            <span className="mt-1 block text-[10px] uppercase tracking-[0.22em] text-[#C5A059]">
+            <span className="block text-[9px] uppercase tracking-[0.26em] text-[#C5A059]">
               Desde 1976
             </span>
           </div>
         </Link>
 
-        {/* Navegação */}
-        <nav className="flex items-center gap-1.5 sm:gap-3">
-          <NavLink to="/" end className={navLinkClass}>
+        {/* Navegação Desktop */}
+        <nav className="hidden items-center gap-7 md:flex">
+          <Link
+            to="/"
+            className={`text-xs uppercase tracking-[0.18em] transition-colors ${
+              isActive('/')
+                ? 'font-semibold text-[#E5C585]'
+                : 'text-neutral-300 hover:text-[#E5C585]'
+            }`}
+          >
             Início
-          </NavLink>
+          </Link>
 
-          <NavLink to="/grade" className={navLinkClass}>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-[#C5A059] hidden md:inline" />
+          <Link
+            to="/grade"
+            className={`inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] transition-colors ${
+              isActive('/grade')
+                ? 'font-semibold text-[#E5C585]'
+                : 'text-neutral-300 hover:text-[#E5C585]'
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#C5A059]" />
+            <span>Grade de Horários</span>
+          </Link>
+
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 rounded border border-[#C5A059]/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C585] transition-all hover:bg-[#C5A059] hover:text-black"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            <span>Área Restrita</span>
+          </Link>
+        </nav>
+
+        {/* Botão Mobile */}
+        <button
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="rounded p-2 text-neutral-300 hover:text-[#E5C585] md:hidden"
+          aria-label="Abrir menu"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {/* Menu Mobile */}
+      {mobileOpen && (
+        <div className="border-t border-[#C5A059]/25 bg-[#0A0A0A] px-6 py-4 md:hidden">
+          <div className="flex flex-col gap-4">
+            <Link
+              to="/"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs uppercase tracking-[0.18em] text-neutral-200 hover:text-[#E5C585]"
+            >
+              Início
+            </Link>
+            <Link
+              to="/grade"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs uppercase tracking-[0.18em] text-neutral-200 hover:text-[#E5C585]"
+            >
               Grade de Horários
-            </span>
-          </NavLink>
-
-          {session && profile ? (
-            <>
-              {profile.role === 'professor' && (
-                <Link
-                  to="/minhas-aulas"
-                  className="inline-flex items-center gap-1.5 rounded border border-[#C5A059]/40 bg-[#C5A059]/10 px-3 py-2 text-xs sm:text-sm font-medium text-[#E5C585] transition hover:bg-[#C5A059]/20"
-                >
-                  <UserCheck className="h-4 w-4 text-[#C5A059]" />
-                  <span>Minhas Aulas</span>
-                </Link>
-              )}
-
-              {profile.role === 'secretaria' && (
-                <Link
-                  to="/secretaria"
-                  className="inline-flex items-center gap-1.5 rounded bg-[#C5A059] px-3 py-2 text-xs sm:text-sm font-semibold text-black transition hover:bg-[#d6b36c]"
-                >
-                  <LayoutDashboard className="h-4 w-4" />
-                  <span>Secretaria</span>
-                </Link>
-              )}
-
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded px-2.5 py-2 text-xs sm:text-sm font-medium text-neutral-400 transition hover:text-rose-400"
-                title="Sair"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Sair</span>
-              </button>
-            </>
-          ) : (
+            </Link>
             <Link
               to="/login"
-              className="ml-1 inline-flex items-center gap-1.5 rounded bg-[#C5A059] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black shadow-sm transition hover:bg-[#d6b36c]"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex w-fit items-center gap-1.5 rounded border border-[#C5A059] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C585]"
             >
-              <LogIn className="h-3.5 w-3.5" />
+              <Lock className="h-3.5 w-3.5" />
               <span>Área Restrita</span>
             </Link>
-          )}
-        </nav>
-      </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

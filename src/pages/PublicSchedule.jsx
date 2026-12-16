@@ -104,141 +104,152 @@ export default function PublicSchedule() {
   });
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {!isSupabaseConfigured && (
-        <div className="mb-6 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
-          <Sparkles className="w-4 h-4 shrink-0" />
-          <span>
-            <strong>Modo Demonstração:</strong> Configure o arquivo <code>.env</code> com as chaves do Supabase para conectar ao banco real.
-          </span>
-        </div>
-      )}
-
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+      <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <p className="text-[#D8B878] uppercase tracking-[0.24em] text-xs font-medium">
+            Grade Oficial • Beth Dorça Dance
+          </p>
+          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-normal text-white">
             Grade de Horários
           </h1>
-          <p className="text-slate-600 mt-1">
+          <p className="mt-1.5 text-sm text-neutral-300">
             Funcionamento de Segunda a Sábado • Turnos das 09h às 12h e das 17h às 21h
           </p>
         </div>
+      </header>
 
-        {/* Filtros Públicos (US10) */}
-        <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-          <Filter className="w-4 h-4 text-slate-400 ml-1" />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!isSupabaseConfigured && (
+          <div className="mb-6 bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630] px-4 py-3 rounded-md text-sm flex items-center gap-2">
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span>
+              <strong>Modo Demonstração:</strong> Configure o arquivo <code>.env</code> com as chaves do Supabase para conectar ao banco real.
+            </span>
+          </div>
+        )}
 
-          <select
-            value={selectedModality}
-            onChange={(e) => setSelectedModality(e.target.value)}
-            className="text-sm border-slate-200 rounded-lg bg-slate-50 px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500"
-          >
-            <option value="ALL">Todas as Modalidades</option>
-            {modalityOptions.map((mod) => (
-              <option key={mod} value={mod}>
-                {mod}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <h2 className="font-serif text-xl text-neutral-900">
+            Turmas e Turnos Disponíveis
+          </h2>
 
-          <select
-            value={selectedDay}
-            onChange={(e) => setSelectedDay(e.target.value)}
-            className="text-sm border-slate-200 rounded-lg bg-slate-50 px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500"
-          >
-            <option value="ALL">Todos os Dias</option>
-            {DAYS_OF_WEEK.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+          {/* Filtros Públicos (US10) */}
+          <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-md border border-[#C5A059]/45 shadow-sm">
+            <Filter className="w-4 h-4 text-[#9A7630] ml-1" />
 
-          <select
-            value={selectedShift}
-            onChange={(e) => setSelectedShift(e.target.value)}
-            className="text-sm border-slate-200 rounded-lg bg-slate-50 px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500"
-          >
-            <option value="ALL">Manhã e Noite</option>
-            <option value="Manhã">Manhã (09h - 12h)</option>
-            <option value="Noite">Noite (17h - 21h)</option>
-          </select>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="text-center py-16 text-slate-500">Carregando grade de horários...</div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-          <table className="w-full border-collapse min-w-[760px]">
-            <thead>
-              <tr className="bg-slate-900 text-white text-left text-sm">
-                <th className="py-3.5 px-4 font-semibold w-36">Horário</th>
-                {visibleDays.map((day) => (
-                  <th key={day.value} className="py-3.5 px-4 font-semibold">
-                    {day.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 text-sm">
-              {visibleSlots.map((slot) => (
-                <tr key={slot.value} className="hover:bg-slate-50/70">
-                  <td className="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap align-top bg-slate-50/50">
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {slot.label}
-                    </div>
-                    <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                      {slot.shift}
-                    </span>
-                  </td>
-
-                  {visibleDays.map((day) => {
-                    const cellClasses = filteredSchedules.filter(
-                      (s) => s.day_of_week === day.value && s.start_hour === slot.value
-                    );
-
-                    return (
-                      <td key={day.value} className="p-2.5 align-top border-l border-slate-100">
-                        {cellClasses.length === 0 ? (
-                          <div className="h-14 rounded-lg border border-dashed border-slate-200/80 flex items-center justify-center text-xs text-slate-300">
-                            —
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {cellClasses.map((cls) => (
-                              <div
-                                key={cls.id}
-                                className="p-2.5 rounded-xl border border-slate-200/80 bg-white shadow-xs"
-                                style={{
-                                  borderLeftWidth: '4px',
-                                  borderLeftColor: cls.modalities?.color_hex || '#2563EB',
-                                }}
-                              >
-                                <div className="font-bold text-slate-900 leading-snug">
-                                  {cls.modalities?.name}
-                                </div>
-                                <div className="text-xs font-medium text-slate-600 mt-0.5">
-                                  Nível: {cls.level}
-                                </div>
-                                <div className="flex items-center gap-1 text-xs text-slate-500 mt-1.5 pt-1 border-t border-slate-100">
-                                  <User className="w-3 h-3" />
-                                  <span>Prof. {cls.profiles?.full_name}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+            <select
+              value={selectedModality}
+              onChange={(e) => setSelectedModality(e.target.value)}
+              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+            >
+              <option value="ALL">Todas as Modalidades</option>
+              {modalityOptions.map((mod) => (
+                <option key={mod} value={mod}>
+                  {mod}
+                </option>
               ))}
-            </tbody>
-          </table>
+            </select>
+
+            <select
+              value={selectedDay}
+              onChange={(e) => setSelectedDay(e.target.value)}
+              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+            >
+              <option value="ALL">Todos os Dias</option>
+              {DAYS_OF_WEEK.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedShift}
+              onChange={(e) => setSelectedShift(e.target.value)}
+              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+            >
+              <option value="ALL">Manhã e Noite</option>
+              <option value="Manhã">Manhã (09h - 12h)</option>
+              <option value="Noite">Noite (17h - 21h)</option>
+            </select>
+          </div>
         </div>
-      )}
-    </main>
+
+        {loading ? (
+          <div className="text-center py-16 text-neutral-500">Carregando grade de horários...</div>
+        ) : (
+          <div className="bg-white rounded-md border border-[#C5A059]/45 shadow-sm overflow-x-auto">
+            <table className="w-full border-collapse min-w-[760px]">
+              <thead>
+                <tr className="bg-[#0A0A0A] text-white text-left text-sm border-b border-[#C5A059]/40">
+                  <th className="py-3.5 px-4 font-semibold w-36 text-[#E5C585]">Horário</th>
+                  {visibleDays.map((day) => (
+                    <th key={day.value} className="py-3.5 px-4 font-semibold">
+                      {day.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200 text-sm">
+                {visibleSlots.map((slot) => (
+                  <tr key={slot.value} className="hover:bg-[#FAF8F5]/60">
+                    <td className="py-3.5 px-4 font-medium text-neutral-800 whitespace-nowrap align-top bg-[#FAF8F5]">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#9A7630]" />
+                        {slot.label}
+                      </div>
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630] text-[10px] uppercase tracking-wider font-semibold">
+                        {slot.shift}
+                      </span>
+                    </td>
+
+                    {visibleDays.map((day) => {
+                      const cellClasses = filteredSchedules.filter(
+                        (s) => s.day_of_week === day.value && s.start_hour === slot.value
+                      );
+
+                      return (
+                        <td key={day.value} className="p-2.5 align-top border-l border-neutral-100">
+                          {cellClasses.length === 0 ? (
+                            <div className="h-14 rounded-md border border-dashed border-neutral-200 flex items-center justify-center text-xs text-neutral-300">
+                              —
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {cellClasses.map((cls) => (
+                                <div
+                                  key={cls.id}
+                                  className="p-2.5 rounded-md border border-[#C5A059]/45 bg-white shadow-sm"
+                                  style={{
+                                    borderLeftWidth: '4px',
+                                    borderLeftColor: cls.modalities?.color_hex || '#C5A059',
+                                  }}
+                                >
+                                  <div className="font-serif font-medium text-neutral-900 leading-snug">
+                                    {cls.modalities?.name}
+                                  </div>
+                                  <div className="text-xs font-medium text-neutral-600 mt-0.5">
+                                    Nível: {cls.level}
+                                  </div>
+                                  <div className="flex items-center gap-1 text-xs text-neutral-500 mt-1.5 pt-1 border-t border-neutral-100">
+                                    <User className="w-3 h-3 text-[#9A7630]" />
+                                    <span>Prof. {cls.profiles?.full_name}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
