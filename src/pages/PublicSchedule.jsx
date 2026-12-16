@@ -251,7 +251,11 @@ export default function PublicSchedule() {
                                   </div>
                                   <div className="flex items-center gap-1 text-xs text-neutral-500 mt-1.5 pt-1 border-t border-neutral-100">
                                     <User className="w-3 h-3 text-[#9A7630]" />
-                                    <span>Prof. {cls.profiles?.full_name}</span>
+                                    <span>
+                                      {cls.profiles?.full_name
+                                        ? `Prof. ${cls.profiles.full_name}`
+                                        : 'A definir'}
+                                    </span>
                                   </div>
                                 </div>
                               ))}

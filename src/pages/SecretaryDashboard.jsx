@@ -271,7 +271,7 @@ export default function SecretaryDashboard() {
     setFeedback({ type: '', text: '' });
 
     const payload = {
-      teacher_id: schedTeacherId,
+      teacher_id: schedTeacherId || null,
       modality_id: schedModalityId,
       day_of_week: Number(schedDay),
       start_hour: Number(schedHour),
@@ -305,7 +305,7 @@ export default function SecretaryDashboard() {
 
   function startEditSchedule(s) {
     setEditingSchedId(s.id);
-    setSchedTeacherId(s.teacher_id);
+    setSchedTeacherId(s.teacher_id || '');
     setSchedModalityId(s.modality_id);
     setSchedDay(s.day_of_week);
     setSchedHour(s.start_hour);
@@ -611,9 +611,9 @@ export default function SecretaryDashboard() {
                   <select
                     value={schedTeacherId}
                     onChange={(e) => setSchedTeacherId(e.target.value)}
-                    required
                     className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
                   >
+                    <option value="">A definir</option>
                     {teachers.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.full_name} ({t.username})
@@ -798,7 +798,7 @@ export default function SecretaryDashboard() {
                             <span className="block text-xs text-neutral-500">{s.level}</span>
                           </td>
                           <td className="py-3 px-3 text-neutral-700">
-                            {s.profiles?.full_name}
+                            {s.profiles?.full_name || 'A definir'}
                           </td>
                           <td className="py-3 px-3 text-right space-x-1">
                             <button
