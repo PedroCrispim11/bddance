@@ -53,6 +53,13 @@ export default function Navbar() {
             <span>Grade de Horários</span>
           </Link>
 
+          <a
+            href="/#contato"
+            className="text-xs uppercase tracking-[0.18em] text-neutral-300 transition-colors hover:text-[#E5C585]"
+          >
+            Contato
+          </a>
+
           <Link
             to="/login"
             className="inline-flex items-center gap-1.5 rounded border border-[#C5A059]/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C585] transition-all hover:bg-[#C5A059] hover:text-black"
@@ -90,6 +97,13 @@ export default function Navbar() {
             >
               Grade de Horários
             </Link>
+            <a
+              href="/#contato"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs uppercase tracking-[0.18em] text-neutral-200 hover:text-[#E5C585]"
+            >
+              Contato
+            </a>
             <Link
               to="/login"
               onClick={() => setMobileOpen(false)}

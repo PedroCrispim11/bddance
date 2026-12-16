@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Sparkles, MapPin, X } from 'lucide-react';
+import { Calendar, Sparkles, MapPin, X, Instagram, Phone } from 'lucide-react';
 
 const MODALITIES_CATEGORIES = [
   {
@@ -183,11 +183,47 @@ const FACULTY = [
   },
 ];
 
+const STAFF = [
+  {
+    name: 'Josy Leal',
+    role: 'Secretaria',
+    description: 'Atendimento, matrículas e organização administrativa.',
+  },
+  {
+    name: 'Luria Modesto',
+    role: 'Secretaria',
+    description: 'Gestão de turmas, rotinas da secretaria e suporte aos alunos.',
+  },
+  {
+    name: 'Pedro Crispim',
+    role: 'Design & Comunicação',
+    description: 'Identidade visual, direção de arte, mídias digitais e divulgação.',
+  },
+];
+
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState(MODALITIES_CATEGORIES[0].id);
   const [selectedTeacher, setSelectedTeacher] = useState(null);
+  const [contactName, setContactName] = useState('');
+  const [contactNucleus, setContactNucleus] = useState(MODALITIES_CATEGORIES[0].title);
+  const [contactAgeGroup, setContactAgeGroup] = useState('Infantil');
+  const [contactMessage, setContactMessage] = useState('');
   const currentCategory =
     MODALITIES_CATEGORIES.find((cat) => cat.id === activeCategory) || MODALITIES_CATEGORIES[0];
+
+  function handleContactSubmit(e) {
+    e.preventDefault();
+    const lines = [
+      'Olá! Gostaria de solicitar informações / agendar uma aula experimental na Beth Dorça Dance.',
+      `Nome: ${contactName.trim()}`,
+      `Núcleo de interesse: ${contactNucleus}`,
+      `Faixa etária: ${contactAgeGroup}`,
+      contactMessage.trim() ? `Mensagem: ${contactMessage.trim()}` : null,
+    ].filter(Boolean);
+
+    const url = `https://wa.me/5534992077117?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
@@ -400,20 +436,185 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Secretaria com menos destaque */}
-          <div className="mt-8">
-            <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">
-              Secretaria
+          {/* EQUIPE ADMINISTRATIVA & COMUNICAÇÃO */}
+          <div className="mt-12 border-t border-[#C5A059]/30 pt-10">
+            <p className="mb-6 text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A7630]">
+              Equipe Administrativa &amp; Comunicação
             </p>
-            <div className="mx-auto grid max-w-lg grid-cols-1 sm:grid-cols-2 gap-3">
-              {['Josy Leal', 'Luria Modesto'].map((name) => (
+
+            <div className="grid gap-5 sm:grid-cols-3">
+              {STAFF.map((member) => (
                 <div
-                  key={name}
-                  className="rounded-md border border-neutral-200 bg-white/70 px-4 py-2.5 text-center text-xs font-medium text-neutral-500"
+                  key={member.name}
+                  className="rounded-md border border-[#C5A059]/45 bg-white p-5 text-center shadow-sm transition-all hover:border-[#C5A059]"
                 >
-                  {name}
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A7630]">
+                    {member.role}
+                  </p>
+                  <h4 className="mt-1 font-serif text-lg font-semibold text-neutral-900">
+                    {member.name}
+                  </h4>
+                  <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+                    {member.description}
+                  </p>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SEÇÃO CONTATO */}
+      <section id="contato" className="border-t border-[#C5A059]/30 bg-[#FAF8F5] py-16 lg:py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9A7630]">
+              Atendimento &amp; Aula Experimental
+            </p>
+            <h2 className="mt-2 font-serif text-3xl text-neutral-900 sm:text-4xl">
+              Entre em Contato
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+              Tire suas dúvidas sobre turmas, horários e matrículas ou agende uma aula experimental diretamente pelo WhatsApp.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-8 lg:grid-cols-12">
+            {/* Informações Oficiais */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="rounded-md border border-[#C5A059]/45 bg-white p-6 shadow-sm">
+                <div className="flex items-start gap-3.5">
+                  <Phone className="h-5 w-5 shrink-0 text-[#9A7630] mt-0.5" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A7630]">
+                      Telefone / WhatsApp
+                    </p>
+                    <a
+                      href="https://wa.me/5534992077117"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block font-serif text-lg font-semibold text-neutral-900 hover:text-[#9A7630] transition-colors"
+                    >
+                      (34) 99207-7117
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#C5A059]/45 bg-white p-6 shadow-sm">
+                <div className="flex items-start gap-3.5">
+                  <MapPin className="h-5 w-5 shrink-0 text-[#9A7630] mt-0.5" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A7630]">
+                      Endereço
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-700">
+                      R. Floriano Peixoto, 247 - São Benedito, Uberaba
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#C5A059]/45 bg-white p-6 shadow-sm">
+                <div className="flex items-start gap-3.5">
+                  <Instagram className="h-5 w-5 shrink-0 text-[#9A7630] mt-0.5" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A7630]">
+                      Instagram
+                    </p>
+                    <a
+                      href="https://instagram.com/bethdorcadance"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block font-serif text-lg font-semibold text-neutral-900 hover:text-[#9A7630] transition-colors"
+                    >
+                      @bethdorcadance
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Formulário WhatsApp */}
+            <div className="lg:col-span-7 rounded-md border border-[#C5A059]/45 bg-white p-7 shadow-sm">
+              <h3 className="font-serif text-xl font-semibold text-neutral-900">
+                Solicitar Informações ou Aula Experimental
+              </h3>
+              <p className="mt-1 text-xs text-neutral-500">
+                Preencha os dados abaixo para iniciar seu atendimento no WhatsApp.
+              </p>
+
+              <form onSubmit={handleContactSubmit} className="mt-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">
+                    Nome completo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Seu nome"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    className="w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-[#C5A059] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">
+                      Modalidade de Interesse
+                    </label>
+                    <select
+                      value={contactNucleus}
+                      onChange={(e) => setContactNucleus(e.target.value)}
+                      className="w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-[#C5A059] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+                    >
+                      {MODALITIES_CATEGORIES.map((cat) => (
+                        <option key={cat.id} value={cat.title}>
+                          {cat.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">
+                      Nível
+                    </label>
+                    <select
+                      value={contactAgeGroup}
+                      onChange={(e) => setContactAgeGroup(e.target.value)}
+                      className="w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-[#C5A059] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+                    >
+                      <option value="Baby (3 a 5 anos)">Baby</option>
+                      <option value="Infantil">Infantil</option>
+                      <option value="Juvenil">Juvenil</option>
+                      <option value="Adulto">Adulto</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">
+                    Mensagem (opcional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    placeholder="Conte-nos sua disponibilidade de turno ou dúvida..."
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                    className="w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-[#C5A059] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#C5A059] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#d6b36c]"
+                >
+                  <Phone className="h-4 w-4" />
+                  <span>Enviar pelo WhatsApp</span>
+                </button>
+              </form>
             </div>
           </div>
         </div>
@@ -467,15 +668,19 @@ export default function Home() {
             </div>
 
             <div className="p-6 space-y-6 flex-1">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col items-center text-center space-y-5">
+                <span className="inline-block rounded bg-[#FAF8F5] border border-[#C5A059]/50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#9A7630]">
+                  {selectedTeacher.specialty}
+                </span>
+
                 {selectedTeacher.photo ? (
                   <img
                     src={selectedTeacher.photo}
                     alt={selectedTeacher.name}
-                    className="h-24 w-20 shrink-0 rounded-md object-cover object-top border border-[#C5A059]/50 shadow-sm"
+                    className="mx-auto h-36 w-28 rounded-md object-cover object-top border border-[#C5A059]/50 shadow-sm"
                   />
                 ) : (
-                  <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded-md border border-[#C5A059]/50 bg-[#0A0A0A] font-serif text-xl text-[#E5C585]">
+                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-[#C5A059]/50 bg-[#0A0A0A] font-serif text-2xl text-[#E5C585] shadow-sm">
                     {selectedTeacher.name
                       .split(' ')
                       .filter((p) => !p.startsWith('"'))
@@ -484,14 +689,10 @@ export default function Home() {
                       .join('')}
                   </div>
                 )}
-                <div>
-                  <span className="inline-block rounded bg-[#FAF8F5] border border-[#C5A059]/50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#9A7630]">
-                    {selectedTeacher.specialty}
-                  </span>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                    {selectedTeacher.bio}
-                  </p>
-                </div>
+
+                <p className="max-w-xl mx-auto text-sm leading-relaxed text-neutral-600">
+                  {selectedTeacher.bio}
+                </p>
               </div>
 
               <div className="border-t border-[#C5A059]/30 pt-5">
