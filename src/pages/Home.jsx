@@ -619,7 +619,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* RODAPÉ CLÁSSICO */}
       <footer className="border-t border-[#C5A059]/40 bg-[#0A0A0A] py-10 text-neutral-400">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs sm:flex-row">
@@ -627,7 +626,6 @@ export default function Home() {
             <MapPin className="h-3.5 w-3.5 text-[#C5A059]" />
             <span>Uberaba - MG • Beth Dorça Dance © Desde 1976</span>
           </div>
-
           <div className="flex items-center gap-5">
             <Link to="/grade" className="text-neutral-300 hover:text-[#E5C585]">
               Grade de Horários
@@ -636,6 +634,17 @@ export default function Home() {
               Área Restrita
             </Link>
           </div>
+          <p className="text-center sm:text-right">
+            Criado e idealizado por{' '}
+            <a
+              href="https://www.linkedin.com/in/pcrispim"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#C5A059] transition-colors hover:text-[#E5C585]"
+            >
+              Pedro Crispim
+            </a>
+          </p>
         </div>
       </footer>
       {/* GAVETA LATERAL DO PROFESSOR */}
