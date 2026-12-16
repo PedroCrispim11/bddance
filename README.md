@@ -6,9 +6,9 @@ Aplicação web full-stack desenvolvida para a escola de dança **Beth Dorça Da
 
 ## Stack e Arquitetura
 
-* **Front-end:** React + Vite + Tailwind CSS[cite: 1, 2]
-* **Back-end, Banco de Dados e Autenticação:** Supabase (PostgreSQL, Auth e Row Level Security — RLS)[cite: 1, 2]
-* **Hospedagem e CI/CD:** Vercel (deploy contínuo via GitHub)[cite: 1, 2]
+* **Front-end:** React + Vite + Tailwind CSS
+* **Back-end, Banco de Dados e Autenticação:** Supabase (PostgreSQL, Auth e Row Level Security — RLS)
+* **Hospedagem e CI/CD:** Vercel (deploy contínuo via GitHub)
 * **Automação de Manutenção:** GitHub Actions (rotina periódica de leitura leve na API REST para evitar pausa por inatividade no plano gratuito do Supabase)
 
 ### Decisões Técnicas Relevantes
@@ -92,14 +92,14 @@ O controle de acesso é dividido em três níveis distintos[cite: 1]:
    git clone [https://github.com/PedroCrispim11/bddance.git](https://github.com/PedroCrispim11/bddance.git)
    cd bddance
    npm install
-   ```[cite: 1, 2]
+   ```
 
 2. **Configure as variáveis de ambiente localmente:**
-   Crie um arquivo `.env` na raiz do projeto (este arquivo está listado no `.gitignore` e **nunca** deve ser enviado ao Git)[cite: 1, 2]:
+   Crie um arquivo `.env` na raiz do projeto (este arquivo está listado no `.gitignore` e **nunca** deve ser enviado ao Git):
    ```env
    VITE_SUPABASE_URL=[https://seu-projeto.supabase.co](https://seu-projeto.supabase.co)
    VITE_SUPABASE_ANON_KEY=sua_chave_publica_anon_aqui
-   ```[cite: 1, 2]
+   ```
    > *Nota:* Utilize apenas a chave pública (`anon key`) no front-end. Nunca utilize `service_role` no código client-side
 
 3. **Configure o banco de dados no Supabase:**
@@ -109,12 +109,12 @@ O controle de acesso é dividido em três níveis distintos[cite: 1]:
 4. **Inicie o ambiente de desenvolvimento:**
    ```bash
    npm run dev
-   ```[cite: 1, 2]
+   ```
 
 5. **Valide o build de produção:**
    ```bash
    npm run build
-   ```[cite: 1, 2]
+   ```
 
 ---
 
