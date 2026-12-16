@@ -1,0 +1,2 @@
+*.sql linguist-language=SQL
+*.css linguist-language=CSS
