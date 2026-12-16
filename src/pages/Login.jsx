@@ -52,7 +52,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+    <div className="min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <p className="text-[#D8B878] uppercase tracking-[0.24em] text-xs font-medium">
@@ -67,8 +67,8 @@ export default function Login() {
         </div>
       </header>
 
-      <main className="flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-white rounded-md border border-[#C5A059]/45 shadow-sm p-8">
+      <main className="flex items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-md bg-white rounded-md border border-[#C5A059]/45 shadow-sm p-5 sm:p-8">
           <div className="text-center mb-6">
             <h2 className="font-serif text-2xl font-normal text-neutral-900">Entrar no Sistema</h2>
             <p className="text-sm text-neutral-500 mt-1">

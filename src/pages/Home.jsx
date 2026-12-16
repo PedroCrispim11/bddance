@@ -226,7 +226,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+    <div className="min-h-screen overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       {/* HERO CENTRALIZADO - PRETO OBSIDIAN & FEIXES DOURADOS */}
       <section className="relative overflow-hidden bg-[#0A0A0A] text-white">
         <div

@@ -121,7 +121,7 @@ export default function PublicSchedule() {
   });
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+    <div className="min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <p className="text-[#D8B878] uppercase tracking-[0.24em] text-xs font-medium">
@@ -152,13 +152,13 @@ export default function PublicSchedule() {
           </h2>
 
           {/* Filtros Públicos (US10) */}
-          <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-md border border-[#C5A059]/45 shadow-sm">
-            <Filter className="w-4 h-4 text-[#9A7630] ml-1" />
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 bg-white p-3 rounded-md border border-[#C5A059]/45 shadow-sm">
+            <Filter className="w-4 h-4 text-[#9A7630] ml-1 hidden sm:block" />
 
             <select
               value={selectedModality}
               onChange={(e) => setSelectedModality(e.target.value)}
-              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+              className="w-full sm:w-auto text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
             >
               <option value="ALL">Todas as Modalidades</option>
               {modalityOptions.map((mod) => (
@@ -171,7 +171,7 @@ export default function PublicSchedule() {
             <select
               value={selectedDay}
               onChange={(e) => setSelectedDay(e.target.value)}
-              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+              className="w-full sm:w-auto text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
             >
               <option value="ALL">Todos os Dias</option>
               {DAYS_OF_WEEK.map((d) => (
@@ -184,7 +184,7 @@ export default function PublicSchedule() {
             <select
               value={selectedShift}
               onChange={(e) => setSelectedShift(e.target.value)}
-              className="text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+              className="w-full sm:w-auto text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
             >
               <option value="ALL">Manhã e Noite</option>
               <option value="Manhã">Manhã (09h - 12h)</option>

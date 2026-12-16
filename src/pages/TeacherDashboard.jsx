@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Clock, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DAYS_OF_WEEK, VALID_SLOTS, LEVELS } from '../lib/constants';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function TeacherDashboard({ profile }) {
   const [myClasses, setMyClasses] = useState([]);
@@ -15,6 +16,8 @@ export default function TeacherDashboard({ profile }) {
   const [level, setLevel] = useState('Iniciante');
 
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (profile?.id) {
@@ -110,9 +113,16 @@ export default function TeacherDashboard({ profile }) {
     loadData();
   }
 
-  async function handleDelete(id) {
-    if (!window.confirm('Deseja realmente remover esta aula da sua grade?')) return;
-    const { error } = await supabase.from('schedules').delete().eq('id', id);
+  function handleDelete(id) {
+    setDeleteId(id);
+  }
+
+  async function confirmDelete() {
+    if (!deleteId) return;
+    setDeleting(true);
+    const { error } = await supabase.from('schedules').delete().eq('id', deleteId);
+    setDeleting(false);
+    setDeleteId(null);
     if (!error) {
       setFeedback({ type: 'success', text: 'Aula removida da grade.' });
       loadData();
@@ -120,7 +130,7 @@ export default function TeacherDashboard({ profile }) {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+    <div className="min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <p className="text-[#D8B878] uppercase tracking-[0.24em] text-xs font-medium">
@@ -333,6 +343,15 @@ export default function TeacherDashboard({ profile }) {
           </section>
         </div>
       </main>
+      <ConfirmModal
+        open={Boolean(deleteId)}
+        title="Remover aula da grade"
+        message="Deseja realmente remover esta aula da sua grade?"
+        confirmLabel="Remover aula"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

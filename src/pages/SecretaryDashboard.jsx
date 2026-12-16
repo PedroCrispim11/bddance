@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import ConfirmModal from '../components/ConfirmModal';
 import {
   DAYS_OF_WEEK,
   VALID_SLOTS,
@@ -195,6 +196,8 @@ export default function SecretaryDashboard() {
   const [editTeacherBirthYear, setEditTeacherBirthYear] = useState(1995);
   const [editTeacherRole, setEditTeacherRole] = useState('professor');
   const [editTeacherModalityIds, setEditTeacherModalityIds] = useState([]);
+  const [deleteSchedId, setDeleteSchedId] = useState(null);
+  const [deletingSched, setDeletingSched] = useState(false);
 
   // Form Modalidade (US12)
   const [editingModId, setEditingModId] = useState(null);
@@ -312,9 +315,16 @@ export default function SecretaryDashboard() {
     setSchedLevel(s.level);
   }
 
-  async function handleDeleteSchedule(id) {
-    if (!window.confirm('Excluir esta turma da grade?')) return;
-    await supabase.from('schedules').delete().eq('id', id);
+  function handleDeleteSchedule(id) {
+    setDeleteSchedId(id);
+  }
+
+  async function confirmDeleteSchedule() {
+    if (!deleteSchedId) return;
+    setDeletingSched(true);
+    await supabase.from('schedules').delete().eq('id', deleteSchedId);
+    setDeletingSched(false);
+    setDeleteSchedId(null);
     loadAll();
   }
 
@@ -499,7 +509,7 @@ export default function SecretaryDashboard() {
   const nightCount = schedules.filter((s) => s.start_hour >= 17).length;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
+    <div className="min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -515,7 +525,7 @@ export default function SecretaryDashboard() {
           </div>
 
           {/* Navegação de Abas */}
-          <div className="inline-flex bg-[#161616] p-1 rounded-md border border-[#C5A059]/40">
+          <div className="flex flex-wrap sm:inline-flex bg-[#161616] p-1 rounded-md border border-[#C5A059]/40 gap-1">
             <button
               onClick={() => setActiveTab('schedules')}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${
@@ -1221,6 +1231,15 @@ export default function SecretaryDashboard() {
             </div>
           </div>
         )}
+        <ConfirmModal
+          open={Boolean(deleteSchedId)}
+          title="Excluir turma da grade"
+          message="Tem certeza que deseja excluir esta turma da grade? Esta ação não pode ser desfeita."
+          confirmLabel="Excluir turma"
+          loading={deletingSched}
+          onConfirm={confirmDeleteSchedule}
+          onCancel={() => setDeleteSchedId(null)}
+        />
       </main>
     </div>
   );
