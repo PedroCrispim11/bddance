@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Sparkles, MapPin, X, Instagram, Phone } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 const MODALITIES_CATEGORIES = [
   {
@@ -201,13 +202,105 @@ const STAFF = [
   },
 ];
 
+function normalizeName(value) {
+  return (value || '')
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/"/g, '')
+    .trim()
+    .toLowerCase();
+}
+
 export default function Home() {
+  const [facultyList, setFacultyList] = useState(FACULTY);
   const [activeCategory, setActiveCategory] = useState(MODALITIES_CATEGORIES[0].id);
   const [selectedTeacher, setSelectedTeacher] = useState(null);
   const [contactName, setContactName] = useState('');
   const [contactNucleus, setContactNucleus] = useState(MODALITIES_CATEGORIES[0].title);
   const [contactAgeGroup, setContactAgeGroup] = useState('Infantil');
   const [contactMessage, setContactMessage] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadFacultyClasses() {
+      try {
+        const [profilesRes, modalitiesRes, teacherModalitiesRes, schedulesRes] =
+          await Promise.all([
+            supabase.from('profiles').select('*'),
+            supabase.from('modalities').select('id, name'),
+            supabase.from('teacher_modalities').select('teacher_id, modality_id'),
+            supabase
+              .from('schedules')
+              .select('teacher_id, modality_id')
+              .not('teacher_id', 'is', null),
+          ]);
+
+        if (!isMounted) return;
+
+        const modalityNameById = new Map();
+        (modalitiesRes.data || []).forEach((mod) => {
+          if (mod?.id && mod?.name) {
+            modalityNameById.set(mod.id, mod.name.trim());
+          }
+        });
+
+        // Mapeia teacher_id -> nome normalizado do professor em profiles
+        const teacherIdToNormName = new Map();
+        (profilesRes.data || []).forEach((prof) => {
+          const displayName = prof.name || prof.full_name || prof.email || '';
+          if (prof?.id && displayName) {
+            teacherIdToNormName.set(prof.id, normalizeName(displayName));
+          }
+        });
+
+        // Mapeia nome normalizado do professor -> Set de modalidades
+        const classesByNormName = new Map();
+        FACULTY.forEach((teacher) => {
+          classesByNormName.set(normalizeName(teacher.name), new Set());
+        });
+
+        const addModalityForTeacher = (teacherId, modalityId) => {
+          const modName = modalityNameById.get(modalityId);
+          const normTeacherName = teacherIdToNormName.get(teacherId);
+          if (!modName || !normTeacherName) return;
+
+          if (!classesByNormName.has(normTeacherName)) {
+            classesByNormName.set(normTeacherName, new Set());
+          }
+          classesByNormName.get(normTeacherName).add(modName);
+        };
+
+        (teacherModalitiesRes.data || []).forEach((row) => {
+          addModalityForTeacher(row.teacher_id, row.modality_id);
+        });
+
+        (schedulesRes.data || []).forEach((row) => {
+          addModalityForTeacher(row.teacher_id, row.modality_id);
+        });
+
+        const updatedFaculty = FACULTY.map((teacher) => {
+          const set = classesByNormName.get(normalizeName(teacher.name));
+          return {
+            ...teacher,
+            classes: set ? Array.from(set) : [],
+          };
+        });
+
+        setFacultyList(updatedFaculty);
+      } catch (err) {
+        console.error('Erro ao carregar modalidades do corpo docente:', err);
+      }
+    }
+
+    loadFacultyClasses();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const currentCategory =
     MODALITIES_CATEGORIES.find((cat) => cat.id === activeCategory) || MODALITIES_CATEGORIES[0];
 
@@ -419,7 +512,7 @@ export default function Home() {
 
           {/* Professores em colunas proporcionais */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-            {FACULTY.map((teacher) => (
+            {facultyList.map((teacher) => (
               <button
                 key={teacher.name}
                 type="button"
@@ -619,6 +712,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+
       {/* RODAPÉ CLÁSSICO */}
       <footer className="border-t border-[#C5A059]/40 bg-[#0A0A0A] py-10 text-neutral-400">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs sm:flex-row">
@@ -647,6 +741,7 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
       {/* GAVETA LATERAL DO PROFESSOR */}
       {selectedTeacher && (
         <div
@@ -710,7 +805,7 @@ export default function Home() {
                 </h4>
                 <div className="space-y-2">
                   {selectedTeacher.classes?.length > 0 ? (
-                    selectedTeacher.classes.map((cls) => (
+                    Array.from(new Set(selectedTeacher.classes)).map((cls) => (
                       <Link
                         key={cls}
                         to={`/grade?modalidade=${encodeURIComponent(cls)}`}
