@@ -6,6 +6,7 @@ import PublicSchedule from './pages/PublicSchedule';
 import Login from './pages/Login';
 import TeacherDashboard from './pages/TeacherDashboard';
 import SecretaryDashboard from './pages/SecretaryDashboard';
+import Home from './pages/Home';
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -50,7 +51,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
+      <div className="min-h-screen flex items-center justify-center bg-[#0A0A0A] text-[#E5C585]">
         Carregando sistema...
       </div>
     );
@@ -60,7 +61,8 @@ export default function App() {
     <BrowserRouter>
       <Navbar session={session} profile={profile} />
       <Routes>
-        <Route path="/" element={<PublicSchedule />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/grade" element={<PublicSchedule />} />
         <Route path="/login" element={<Login />} />
         <Route
           path="/minhas-aulas"
@@ -82,6 +84,7 @@ export default function App() {
             )
           }
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
