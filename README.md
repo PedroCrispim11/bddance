@@ -74,7 +74,8 @@ O controle de acesso é dividido em três níveis distintos[cite: 1]:
 ├── index.html
 ├── package.json
 └── vercel.json
-```[cite: 1, 2]
+
+```
 
 ---
 
