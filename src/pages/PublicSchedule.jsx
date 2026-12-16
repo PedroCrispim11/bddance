@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Filter, Clock, User, Sparkles } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DAYS_OF_WEEK, VALID_SLOTS } from '../lib/constants';
@@ -39,11 +40,21 @@ const MOCK_SCHEDULES = [
 ];
 
 export default function PublicSchedule() {
+  const [searchParams] = useSearchParams();
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedModality, setSelectedModality] = useState('ALL');
+  const [selectedModality, setSelectedModality] = useState(
+    () => searchParams.get('modalidade') || 'ALL'
+  );
   const [selectedShift, setSelectedShift] = useState('ALL');
   const [selectedDay, setSelectedDay] = useState('ALL');
+
+  useEffect(() => {
+    const paramModality = searchParams.get('modalidade');
+    if (paramModality) {
+      setSelectedModality(paramModality);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchSchedules();

@@ -53,6 +53,15 @@ CREATE TABLE IF NOT EXISTS public.schedules (
   CONSTRAINT unique_teacher_slot UNIQUE (teacher_id, day_of_week, start_hour)
 );
 
+-- 5. Tabela de Modalidades Atribuídas por Professor
+CREATE TABLE IF NOT EXISTS public.teacher_modalities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  modality_id UUID NOT NULL REFERENCES public.modalities(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_teacher_modality UNIQUE (teacher_id, modality_id)
+);
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) - PERMISSÕES POR PERFIL
 -- ============================================================================
@@ -60,6 +69,7 @@ CREATE TABLE IF NOT EXISTS public.schedules (
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.modalities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.teacher_modalities ENABLE ROW LEVEL SECURITY;
 
 -- Função auxiliar para checar se o usuário logado é da secretaria
 CREATE OR REPLACE FUNCTION public.is_secretaria()
@@ -84,15 +94,37 @@ CREATE POLICY "Modalidades visíveis para todos" ON public.modalities
 CREATE POLICY "Secretaria gerencia modalidades" ON public.modalities
   FOR ALL USING (public.is_secretaria());
 
+-- TEACHER_MODALITIES: Leitura para todos, gestão apenas Secretaria
+CREATE POLICY "Modalidades de professores visiveis para todos" ON public.teacher_modalities
+  FOR SELECT USING (true);
+
+CREATE POLICY "Secretaria gerencia teacher_modalities" ON public.teacher_modalities
+  FOR ALL USING (public.is_secretaria())
+  WITH CHECK (public.is_secretaria());
+
 -- SCHEDULES:
 -- 1. Visualizador comum vê todas as aulas ativas (US10)
 CREATE POLICY "Grade pública visível para todos" ON public.schedules
   FOR SELECT USING (active = true);
 
--- 2. Professor insere, edita e exclui apenas suas próprias aulas (US02, US03)
+-- 2. Professor insere, edita e exclui apenas suas próprias aulas e modalidades atribuídas (US02, US03)
 CREATE POLICY "Professor gerencia proprias aulas" ON public.schedules
-  FOR ALL USING (auth.uid() = teacher_id)
-  WITH CHECK (auth.uid() = teacher_id);
+  FOR ALL USING (
+    auth.uid() = teacher_id
+    AND EXISTS (
+      SELECT 1 FROM public.teacher_modalities tm
+      WHERE tm.teacher_id = auth.uid()
+        AND tm.modality_id = schedules.modality_id
+    )
+  )
+  WITH CHECK (
+    auth.uid() = teacher_id
+    AND EXISTS (
+      SELECT 1 FROM public.teacher_modalities tm
+      WHERE tm.teacher_id = auth.uid()
+        AND tm.modality_id = schedules.modality_id
+    )
+  );
 
 -- 3. Secretaria gerencia todas as aulas (US04, US05)
 CREATE POLICY "Secretaria gerencia todas as aulas" ON public.schedules

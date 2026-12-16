@@ -24,8 +24,11 @@ export default function TeacherDashboard({ profile }) {
 
   async function loadData() {
     setLoading(true);
-    const [{ data: mods }, { data: scheds }] = await Promise.all([
-      supabase.from('modalities').select('*').eq('active', true).order('name'),
+    const [{ data: tMods }, { data: scheds }] = await Promise.all([
+      supabase
+        .from('teacher_modalities')
+        .select('modality_id, modalities(*)')
+        .eq('teacher_id', profile.id),
       supabase
         .from('schedules')
         .select('*, modalities(name, color_hex)')
@@ -35,9 +38,18 @@ export default function TeacherDashboard({ profile }) {
         .order('start_hour'),
     ]);
 
-    if (mods) {
-      setModalities(mods);
-      if (mods.length > 0 && !modalityId) setModalityId(mods[0].id);
+    const assignedMods = (tMods || [])
+      .map((item) => item.modalities)
+      .filter((m) => m && m.active)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    setModalities(assignedMods);
+    if (assignedMods.length > 0) {
+      setModalityId((prev) =>
+        assignedMods.some((m) => m.id === prev) ? prev : assignedMods[0].id
+      );
+    } else {
+      setModalityId('');
     }
     if (scheds) setMyClasses(scheds);
     setLoading(false);
@@ -191,14 +203,24 @@ export default function TeacherDashboard({ profile }) {
                   value={modalityId}
                   onChange={(e) => setModalityId(e.target.value)}
                   required
-                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                  disabled={modalities.length === 0}
+                  className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059] disabled:bg-neutral-100 disabled:text-neutral-500"
                 >
-                  {modalities.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
+                  {modalities.length === 0 ? (
+                    <option value="">Nenhuma modalidade atribuída</option>
+                  ) : (
+                    modalities.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))
+                  )}
                 </select>
+                {modalities.length === 0 && (
+                  <p className="mt-1 text-xs text-[#9A7630]">
+                    Solicite à Secretaria a atribuição das suas modalidades.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -221,7 +243,8 @@ export default function TeacherDashboard({ profile }) {
               <div className="flex gap-2 pt-2">
                 <button
                   type="submit"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#C5A059] hover:bg-[#d6b36c] text-black font-semibold py-2.5 rounded-md text-sm transition"
+                  disabled={modalities.length === 0}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#C5A059] hover:bg-[#d6b36c] disabled:opacity-50 text-black font-semibold py-2.5 rounded-md text-sm transition"
                 >
                   <Plus className="w-4 h-4" />
                   {editingId ? 'Salvar Alterações' : 'Cadastrar Horário'}

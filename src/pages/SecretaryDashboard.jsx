@@ -53,13 +53,14 @@ export default function SecretaryDashboard() {
   const [modColor, setModColor] = useState('#E11D48');
   const [modDescription, setModDescription] = useState('');
   const [modActive, setModActive] = useState(true);
+  const [teacherModalities, setTeacherModalities] = useState([]);
 
   useEffect(() => {
     loadAll();
   }, []);
 
   async function loadAll() {
-    const [{ data: profs }, { data: mods }, { data: scheds }] = await Promise.all([
+    const [{ data: profs }, { data: mods }, { data: scheds }, { data: tMods }] = await Promise.all([
       supabase.from('profiles').select('*').order('full_name'),
       supabase.from('modalities').select('*').order('name'),
       supabase
@@ -67,6 +68,7 @@ export default function SecretaryDashboard() {
         .select('*, profiles(id, full_name), modalities(id, name, color_hex)')
         .order('day_of_week')
         .order('start_hour'),
+      supabase.from('teacher_modalities').select('*'),
     ]);
 
     if (profs) {
@@ -79,6 +81,39 @@ export default function SecretaryDashboard() {
       if (firstActive && !schedModalityId) setSchedModalityId(firstActive.id);
     }
     if (scheds) setSchedules(scheds);
+    if (tMods) setTeacherModalities(tMods);
+  }
+
+  async function toggleTeacherModality(teacherId, modalityId) {
+    setFeedback({ type: '', text: '' });
+    const existing = teacherModalities.find(
+      (tm) => tm.teacher_id === teacherId && tm.modality_id === modalityId
+    );
+
+    if (existing) {
+      const { error } = await supabase
+        .from('teacher_modalities')
+        .delete()
+        .eq('id', existing.id);
+      if (error) {
+        setFeedback({ type: 'error', text: `Erro ao remover modalidade: ${error.message}` });
+        return;
+      }
+      setTeacherModalities((prev) => prev.filter((tm) => tm.id !== existing.id));
+      setFeedback({ type: 'success', text: 'Modalidade removida do professor.' });
+    } else {
+      const { data, error } = await supabase
+        .from('teacher_modalities')
+        .insert({ teacher_id: teacherId, modality_id: modalityId })
+        .select()
+        .single();
+      if (error) {
+        setFeedback({ type: 'error', text: `Erro ao atribuir modalidade: ${error.message}` });
+        return;
+      }
+      if (data) setTeacherModalities((prev) => [...prev, data]);
+      setFeedback({ type: 'success', text: 'Modalidade atribuída ao professor.' });
+    }
   }
 
   // --- US04 & US05: Salvar/Editar Turma ---
@@ -788,11 +823,16 @@ export default function SecretaryDashboard() {
                       <th className="py-2.5 px-3">Usuário (Login)</th>
                       <th className="py-2.5 px-3">Senha Inicial</th>
                       <th className="py-2.5 px-3">Perfil</th>
+                      <th className="py-2.5 px-3">Modalidades Atribuídas</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
                     {teachers.map((t) => {
                       const defaultPass = generateCredentials(t.full_name, t.birth_year).defaultPassword;
+                      const assignedIds = teacherModalities
+                        .filter((tm) => tm.teacher_id === t.id)
+                        .map((tm) => tm.modality_id);
+
                       return (
                         <tr key={t.id} className="hover:bg-[#FAF8F5]/70">
                           <td className="py-3 px-3 font-medium text-neutral-900">{t.full_name}</td>
@@ -808,6 +848,30 @@ export default function SecretaryDashboard() {
                             >
                               {t.role === 'secretaria' ? 'Secretaria' : 'Professor'}
                             </span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              {modalities
+                                .filter((m) => m.active)
+                                .map((m) => {
+                                  const isAssigned = assignedIds.includes(m.id);
+                                  return (
+                                    <button
+                                      key={m.id}
+                                      type="button"
+                                      onClick={() => toggleTeacherModality(t.id, m.id)}
+                                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                                        isAssigned
+                                          ? 'bg-[#C5A059] text-black font-semibold'
+                                          : 'border border-neutral-300 bg-white text-neutral-600 hover:border-[#C5A059]'
+                                      }`}
+                                      title={isAssigned ? 'Clique para remover' : 'Clique para atribuir'}
+                                    >
+                                      {m.name}
+                                    </button>
+                                  );
+                                })}
+                            </div>
                           </td>
                         </tr>
                       );
