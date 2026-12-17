@@ -1,8 +1,50 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Clock, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Clock,
+  AlertCircle,
+  CheckCircle2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DAYS_OF_WEEK, VALID_SLOTS, LEVELS } from '../lib/constants';
 import ConfirmModal from '../components/ConfirmModal';
+
+function SortButton({ label, sortKey, sortConfig, onSort }) {
+  const active = sortConfig.key === sortKey;
+  const SortIcon = !active
+    ? ArrowUpDown
+    : sortConfig.direction === 'asc'
+      ? ArrowUp
+      : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(sortKey)}
+      className="inline-flex items-center gap-1 text-left text-xs font-medium text-neutral-600 transition hover:text-neutral-900"
+      aria-label={`Ordenar por ${label}${active ? (sortConfig.direction === 'asc' ? ', crescente' : ', decrescente') : ''}`}
+    >
+      {label}
+      <SortIcon className={`h-3.5 w-3.5 ${active ? 'text-[#9A7630]' : 'text-neutral-400'}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+function sortItems(items, sortConfig, getValue) {
+  if (!sortConfig.key || !sortConfig.direction) return items;
+  const direction = sortConfig.direction === 'asc' ? 1 : -1;
+  return [...items].sort((left, right) =>
+    String(getValue(left, sortConfig.key) ?? '').localeCompare(
+      String(getValue(right, sortConfig.key) ?? ''),
+      'pt-BR',
+      { sensitivity: 'base', numeric: true }
+    ) * direction
+  );
+}
 
 export default function TeacherDashboard({ profile }) {
   const [myClasses, setMyClasses] = useState([]);
@@ -20,6 +62,7 @@ export default function TeacherDashboard({ profile }) {
   const [deleting, setDeleting] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState(null);
   const [confirmingSchedule, setConfirmingSchedule] = useState(false);
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
 
   useEffect(() => {
     if (profile?.id) {
@@ -163,6 +206,21 @@ export default function TeacherDashboard({ profile }) {
     }
   }
 
+  function toggleSort(key) {
+    setSortConfig((current) => {
+      if (current.key !== key) return { key, direction: 'asc' };
+      if (current.direction === 'asc') return { key, direction: 'desc' };
+      return { key: null, direction: null };
+    });
+  }
+
+  const sortedClasses = sortItems(myClasses, sortConfig, (cls, key) => {
+    if (key === 'modality') return cls.modalities?.name;
+    if (key === 'day') return DAYS_OF_WEEK.find((day) => day.value === cls.day_of_week)?.label;
+    if (key === 'hour') return VALID_SLOTS.find((slot) => slot.value === cls.start_hour)?.label;
+    return cls[key];
+  });
+
   return (
     <div className="min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#FAF8F5] text-neutral-900 selection:bg-[#C5A059] selection:text-black">
       <header className="bg-[#0A0A0A] text-white border-b border-[#C5A059]/40">
@@ -183,8 +241,8 @@ export default function TeacherDashboard({ profile }) {
         {feedback.text && (
           <div
             className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${feedback.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-700'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
               }`}
           >
             {feedback.type === 'error' ? (
@@ -319,59 +377,68 @@ export default function TeacherDashboard({ profile }) {
                 Você ainda não cadastrou nenhum horário. Use o formulário ao lado para começar.
               </div>
             ) : (
-              <div className="space-y-3">
-                {myClasses.map((cls) => {
-                  const dayLabel = DAYS_OF_WEEK.find((d) => d.value === cls.day_of_week)?.label;
-                  const slotLabel = VALID_SLOTS.find((s) => s.value === cls.start_hour)?.label;
+              <>
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-neutral-500">Ordenar:</span>
+                  <SortButton label="Modalidade" sortKey="modality" sortConfig={sortConfig} onSort={toggleSort} />
+                  <SortButton label="Nível" sortKey="level" sortConfig={sortConfig} onSort={toggleSort} />
+                  <SortButton label="Dia" sortKey="day" sortConfig={sortConfig} onSort={toggleSort} />
+                  <SortButton label="Horário" sortKey="hour" sortConfig={sortConfig} onSort={toggleSort} />
+                </div>
+                <div className="space-y-3">
+                  {sortedClasses.map((cls) => {
+                    const dayLabel = DAYS_OF_WEEK.find((d) => d.value === cls.day_of_week)?.label;
+                    const slotLabel = VALID_SLOTS.find((s) => s.value === cls.start_hour)?.label;
 
-                  return (
-                    <div
-                      key={cls.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md border border-[#C5A059]/45 bg-white hover:border-[#C5A059] transition"
-                      style={{
-                        borderLeftWidth: '5px',
-                        borderLeftColor: cls.modalities?.color_hex || '#C5A059',
-                      }}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-serif font-medium text-neutral-900 text-base">
-                            {cls.modalities?.name}
-                          </span>
-                          <span className="text-xs bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630] px-2.5 py-0.5 rounded-full font-medium">
-                            {cls.level}
-                          </span>
+                    return (
+                      <div
+                        key={cls.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md border border-[#C5A059]/45 bg-white hover:border-[#C5A059] transition"
+                        style={{
+                          borderLeftWidth: '5px',
+                          borderLeftColor: cls.modalities?.color_hex || '#C5A059',
+                        }}
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-serif font-medium text-neutral-900 text-base">
+                              {cls.modalities?.name}
+                            </span>
+                            <span className="text-xs bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630] px-2.5 py-0.5 rounded-full font-medium">
+                              {cls.level}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-sm text-neutral-600 mt-1">
+                            <span className="font-medium">{dayLabel}</span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#9A7630]" />
+                              {slotLabel}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3 text-sm text-neutral-600 mt-1">
-                          <span className="font-medium">{dayLabel}</span>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-[#9A7630]" />
-                            {slotLabel}
-                          </span>
+
+                        <div className="flex items-center gap-2 self-end sm:self-center">
+                          <button
+                            onClick={() => startEdit(cls)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 bg-white border border-neutral-300 hover:border-[#C5A059] px-3 py-2 rounded-md transition"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Editar
+                          </button>
+                          <button
+                            onClick={() => handleDelete(cls.id)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 px-3 py-2 rounded-md transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Excluir
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-2 self-end sm:self-center">
-                        <button
-                          onClick={() => startEdit(cls)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 bg-white border border-neutral-300 hover:border-[#C5A059] px-3 py-2 rounded-md transition"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          Editar
-                        </button>
-                        <button
-                          onClick={() => handleDelete(cls.id)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 px-3 py-2 rounded-md transition"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Excluir
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </section>
         </div>

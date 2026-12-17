@@ -14,6 +14,9 @@ import {
   Check,
   CheckCircle2,
   AlertCircle,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -134,8 +137,8 @@ function ModalityMultiSelect({ modalities, selectedIds, onChange }) {
                     type="button"
                     onClick={() => toggle(m.id)}
                     className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition ${isSelected
-                        ? 'bg-[#FAF8F5] font-semibold text-[#9A7630]'
-                        : 'text-neutral-700 hover:bg-neutral-50'
+                      ? 'bg-[#FAF8F5] font-semibold text-[#9A7630]'
+                      : 'text-neutral-700 hover:bg-neutral-50'
                       }`}
                   >
                     <span>{m.name}</span>
@@ -161,6 +164,38 @@ function ModalityMultiSelect({ modalities, selectedIds, onChange }) {
   );
 }
 
+function SortButton({ label, sortKey, sortConfig, onSort, className = '' }) {
+  const active = sortConfig.key === sortKey;
+  const SortIcon = !active
+    ? ArrowUpDown
+    : sortConfig.direction === 'asc'
+      ? ArrowUp
+      : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(sortKey)}
+      className={`inline-flex items-center gap-1 text-left transition hover:text-neutral-900 ${className}`}
+      aria-label={`Ordenar por ${label}${active ? (sortConfig.direction === 'asc' ? ', crescente' : ', decrescente') : ''}`}
+    >
+      {label}
+      <SortIcon className={`h-3.5 w-3.5 ${active ? 'text-[#9A7630]' : 'text-neutral-400'}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+function sortItems(items, sortConfig, getValue) {
+  if (!sortConfig.key || !sortConfig.direction) return items;
+  const direction = sortConfig.direction === 'asc' ? 1 : -1;
+  return [...items].sort((left, right) =>
+    String(getValue(left, sortConfig.key) ?? '').localeCompare(
+      String(getValue(right, sortConfig.key) ?? ''),
+      'pt-BR',
+      { sensitivity: 'base', numeric: true }
+    ) * direction
+  );
+}
+
 export default function SecretaryDashboard() {
   const [activeTab, setActiveTab] = useState('schedules'); // schedules | teachers | modalities
 
@@ -170,6 +205,9 @@ export default function SecretaryDashboard() {
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [pendingConfirmation, setPendingConfirmation] = useState(null);
   const [confirmingAction, setConfirmingAction] = useState(false);
+  const [scheduleSortConfig, setScheduleSortConfig] = useState({ key: null, direction: null });
+  const [teacherSortConfig, setTeacherSortConfig] = useState({ key: null, direction: null });
+  const [modalitySortConfig, setModalitySortConfig] = useState({ key: null, direction: null });
 
   // Filtros Dashboard Geral (US06)
   const [filterTeacher, setFilterTeacher] = useState('ALL');
@@ -598,6 +636,36 @@ export default function SecretaryDashboard() {
     return true;
   });
 
+  function toggleSort(setSortConfig, key) {
+    setSortConfig((current) => {
+      if (current.key !== key) return { key, direction: 'asc' };
+      if (current.direction === 'asc') return { key, direction: 'desc' };
+      return { key: null, direction: null };
+    });
+  }
+
+  const sortedSchedules = sortItems(filteredSchedules, scheduleSortConfig, (schedule, key) => {
+    if (key === 'day_hour') return `${schedule.day_of_week}-${schedule.start_hour}`;
+    if (key === 'modality') return schedule.modalities?.name || modalities.find((m) => m.id === schedule.modality_id)?.name;
+    if (key === 'teacher') return schedule.profiles?.full_name || 'A definir';
+    return schedule[key];
+  });
+  const sortedTeachers = sortItems(teachers, teacherSortConfig, (teacher, key) => {
+    if (key === 'password') return generateCredentials(teacher.full_name, teacher.birth_year).defaultPassword;
+    if (key === 'modalities') {
+      return teacherModalities
+        .filter((tm) => tm.teacher_id === teacher.id)
+        .map((tm) => modalities.find((m) => m.id === tm.modality_id)?.name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }))
+        .join(', ');
+    }
+    return teacher[key];
+  });
+  const sortedModalities = sortItems(modalities, modalitySortConfig, (modality, key) =>
+    key === 'status' ? (modality.active ? 'Ativa' : 'Inativa') : modality[key]
+  );
+
   const morningCount = schedules.filter((s) => s.start_hour < 12).length;
   const nightCount = schedules.filter((s) => s.start_hour >= 17).length;
 
@@ -622,8 +690,8 @@ export default function SecretaryDashboard() {
             <button
               onClick={() => setActiveTab('schedules')}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'schedules'
-                  ? 'bg-[#C5A059] text-black font-semibold'
-                  : 'text-neutral-300 hover:text-white'
+                ? 'bg-[#C5A059] text-black font-semibold'
+                : 'text-neutral-300 hover:text-white'
                 }`}
             >
               <Calendar className="w-4 h-4" />
@@ -633,8 +701,8 @@ export default function SecretaryDashboard() {
             <button
               onClick={() => setActiveTab('modalities')}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'modalities'
-                  ? 'bg-[#C5A059] text-black font-semibold'
-                  : 'text-neutral-300 hover:text-white'
+                ? 'bg-[#C5A059] text-black font-semibold'
+                : 'text-neutral-300 hover:text-white'
                 }`}
             >
               <Palette className="w-4 h-4" />
@@ -644,8 +712,8 @@ export default function SecretaryDashboard() {
             <button
               onClick={() => setActiveTab('teachers')}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'teachers'
-                  ? 'bg-[#C5A059] text-black font-semibold'
-                  : 'text-neutral-300 hover:text-white'
+                ? 'bg-[#C5A059] text-black font-semibold'
+                : 'text-neutral-300 hover:text-white'
                 }`}
             >
               <Users className="w-4 h-4" />
@@ -681,8 +749,8 @@ export default function SecretaryDashboard() {
         {feedback.text && (
           <div
             className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${feedback.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-700'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
               }`}
           >
             {feedback.type === 'error' ? (
@@ -868,14 +936,15 @@ export default function SecretaryDashboard() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#C5A059]/30 text-[#9A7630] text-xs uppercase tracking-wider">
-                      <th className="py-2.5 px-3">Dia / Horário</th>
-                      <th className="py-2.5 px-3">Modalidade</th>
-                      <th className="py-2.5 px-3">Professor</th>
+                      <th className="py-2.5 px-3"><SortButton label="Dia / Horário" sortKey="day_hour" sortConfig={scheduleSortConfig} onSort={(key) => toggleSort(setScheduleSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Modalidade" sortKey="modality" sortConfig={scheduleSortConfig} onSort={(key) => toggleSort(setScheduleSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Nível" sortKey="level" sortConfig={scheduleSortConfig} onSort={(key) => toggleSort(setScheduleSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Professor" sortKey="teacher" sortConfig={scheduleSortConfig} onSort={(key) => toggleSort(setScheduleSortConfig, key)} /></th>
                       <th className="py-2.5 px-3 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {filteredSchedules.map((s) => {
+                    {sortedSchedules.map((s) => {
                       const dayObj = DAYS_OF_WEEK.find((d) => d.value === s.day_of_week);
                       const slotObj = VALID_SLOTS.find((sl) => sl.value === s.start_hour);
                       return (
@@ -894,8 +963,8 @@ export default function SecretaryDashboard() {
                             <span className="font-medium text-neutral-900">
                               {s.modalities?.name}
                             </span>
-                            <span className="block text-xs text-neutral-500">{s.level}</span>
                           </td>
+                          <td className="py-3 px-3 text-neutral-600">{s.level}</td>
                           <td className="py-3 px-3 text-neutral-700">
                             {s.profiles?.full_name || 'A definir'}
                           </td>
@@ -1016,7 +1085,13 @@ export default function SecretaryDashboard() {
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {modalities.map((m) => (
+                <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-neutral-500">Ordenar:</span>
+                  <SortButton label="Nome" sortKey="name" sortConfig={modalitySortConfig} onSort={(key) => toggleSort(setModalitySortConfig, key)} className="text-neutral-700" />
+                  <SortButton label="Status" sortKey="status" sortConfig={modalitySortConfig} onSort={(key) => toggleSort(setModalitySortConfig, key)} className="text-neutral-700" />
+                  <SortButton label="Descrição" sortKey="description" sortConfig={modalitySortConfig} onSort={(key) => toggleSort(setModalitySortConfig, key)} className="text-neutral-700" />
+                </div>
+                {sortedModalities.map((m) => (
                   <div
                     key={m.id}
                     className="p-4 rounded-md border border-[#C5A059]/45 bg-white flex items-start justify-between gap-3"
@@ -1027,8 +1102,8 @@ export default function SecretaryDashboard() {
                         <span className="font-serif font-medium text-neutral-900">{m.name}</span>
                         <span
                           className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${m.active
-                              ? 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
-                              : 'bg-neutral-100 text-neutral-500'
+                            ? 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
+                            : 'bg-neutral-100 text-neutral-500'
                             }`}
                         >
                           {m.active ? 'Ativa' : 'Inativa'}
@@ -1159,21 +1234,22 @@ export default function SecretaryDashboard() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#C5A059]/30 text-[#9A7630] text-xs uppercase tracking-wider">
-                      <th className="py-2.5 px-3">Nome Completo</th>
-                      <th className="py-2.5 px-3">Usuário (Login)</th>
-                      <th className="py-2.5 px-3">Senha Inicial</th>
-                      <th className="py-2.5 px-3">Perfil</th>
-                      <th className="py-2.5 px-3">Modalidades Atribuídas</th>
+                      <th className="py-2.5 px-3"><SortButton label="Nome Completo" sortKey="full_name" sortConfig={teacherSortConfig} onSort={(key) => toggleSort(setTeacherSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Usuário (Login)" sortKey="username" sortConfig={teacherSortConfig} onSort={(key) => toggleSort(setTeacherSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Senha Inicial" sortKey="password" sortConfig={teacherSortConfig} onSort={(key) => toggleSort(setTeacherSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Perfil" sortKey="role" sortConfig={teacherSortConfig} onSort={(key) => toggleSort(setTeacherSortConfig, key)} /></th>
+                      <th className="py-2.5 px-3"><SortButton label="Modalidades Atribuídas" sortKey="modalities" sortConfig={teacherSortConfig} onSort={(key) => toggleSort(setTeacherSortConfig, key)} /></th>
                       <th className="py-2.5 px-3 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {teachers.map((t) => {
+                    {sortedTeachers.map((t) => {
                       const defaultPass = generateCredentials(t.full_name, t.birth_year).defaultPassword;
                       const assignedModalities = teacherModalities
                         .filter((tm) => tm.teacher_id === t.id)
                         .map((tm) => modalities.find((m) => m.id === tm.modality_id))
-                        .filter(Boolean);
+                        .filter(Boolean)
+                        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true }));
 
                       return (
                         <tr key={t.id} className="hover:bg-[#FAF8F5]/70">
@@ -1183,8 +1259,8 @@ export default function SecretaryDashboard() {
                           <td className="py-3 px-3">
                             <span
                               className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${t.role === 'secretaria'
-                                  ? 'bg-[#0A0A0A] text-[#E5C585]'
-                                  : 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
+                                ? 'bg-[#0A0A0A] text-[#E5C585]'
+                                : 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
                                 }`}
                             >
                               {t.role === 'secretaria' ? 'Secretaria' : 'Professor'}
