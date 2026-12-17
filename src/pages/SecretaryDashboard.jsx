@@ -133,11 +133,10 @@ function ModalityMultiSelect({ modalities, selectedIds, onChange }) {
                     key={m.id}
                     type="button"
                     onClick={() => toggle(m.id)}
-                    className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition ${
-                      isSelected
+                    className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition ${isSelected
                         ? 'bg-[#FAF8F5] font-semibold text-[#9A7630]'
                         : 'text-neutral-700 hover:bg-neutral-50'
-                    }`}
+                      }`}
                   >
                     <span>{m.name}</span>
                     {isSelected && <Check className="h-3.5 w-3.5 text-[#C5A059]" />}
@@ -622,11 +621,10 @@ export default function SecretaryDashboard() {
           <div className="flex flex-wrap sm:inline-flex bg-[#161616] p-1 rounded-md border border-[#C5A059]/40 gap-1">
             <button
               onClick={() => setActiveTab('schedules')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${
-                activeTab === 'schedules'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'schedules'
                   ? 'bg-[#C5A059] text-black font-semibold'
                   : 'text-neutral-300 hover:text-white'
-              }`}
+                }`}
             >
               <Calendar className="w-4 h-4" />
               Turmas & Horários
@@ -634,11 +632,10 @@ export default function SecretaryDashboard() {
 
             <button
               onClick={() => setActiveTab('modalities')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${
-                activeTab === 'modalities'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'modalities'
                   ? 'bg-[#C5A059] text-black font-semibold'
                   : 'text-neutral-300 hover:text-white'
-              }`}
+                }`}
             >
               <Palette className="w-4 h-4" />
               Modalidades
@@ -646,11 +643,10 @@ export default function SecretaryDashboard() {
 
             <button
               onClick={() => setActiveTab('teachers')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${
-                activeTab === 'teachers'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded text-sm font-medium transition ${activeTab === 'teachers'
                   ? 'bg-[#C5A059] text-black font-semibold'
                   : 'text-neutral-300 hover:text-white'
-              }`}
+                }`}
             >
               <Users className="w-4 h-4" />
               Professores
@@ -684,11 +680,10 @@ export default function SecretaryDashboard() {
 
         {feedback.text && (
           <div
-            className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${
-              feedback.type === 'error'
+            className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${feedback.type === 'error'
                 ? 'bg-rose-50 border-rose-200 text-rose-700'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-            }`}
+              }`}
           >
             {feedback.type === 'error' ? (
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1031,11 +1026,10 @@ export default function SecretaryDashboard() {
                       <div className="flex items-center gap-2">
                         <span className="font-serif font-medium text-neutral-900">{m.name}</span>
                         <span
-                          className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                            m.active
+                          className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${m.active
                               ? 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
                               : 'bg-neutral-100 text-neutral-500'
-                          }`}
+                            }`}
                         >
                           {m.active ? 'Ativa' : 'Inativa'}
                         </span>
@@ -1188,11 +1182,10 @@ export default function SecretaryDashboard() {
                           <td className="py-3 px-3 font-mono text-xs text-neutral-500">{defaultPass}</td>
                           <td className="py-3 px-3">
                             <span
-                              className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
-                                t.role === 'secretaria'
+                              className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${t.role === 'secretaria'
                                   ? 'bg-[#0A0A0A] text-[#E5C585]'
                                   : 'bg-[#FAF8F5] border border-[#C5A059]/50 text-[#9A7630]'
-                              }`}
+                                }`}
                             >
                               {t.role === 'secretaria' ? 'Secretaria' : 'Professor'}
                             </span>

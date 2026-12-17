@@ -182,11 +182,10 @@ export default function TeacherDashboard({ profile }) {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {feedback.text && (
           <div
-            className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${
-              feedback.type === 'error'
+            className={`mb-6 px-4 py-3 rounded-md text-sm flex items-center gap-2 border ${feedback.type === 'error'
                 ? 'bg-rose-50 border-rose-200 text-rose-700'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-            }`}
+              }`}
           >
             {feedback.type === 'error' ? (
               <AlertCircle className="w-4 h-4 shrink-0" />
