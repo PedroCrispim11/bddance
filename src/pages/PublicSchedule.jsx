@@ -4,7 +4,7 @@ import { Filter, Clock, User, Sparkles } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DAYS_OF_WEEK, VALID_SLOTS } from '../lib/constants';
 
-const HIDE_TEACHERS_IN_PUBLIC_SCHEDULE = true;
+const HIDE_TEACHERS_IN_PUBLIC_SCHEDULE = false;
 
 const MOCK_SCHEDULES = [
   {
@@ -42,11 +42,14 @@ const MOCK_SCHEDULES = [
 ];
 
 export default function PublicSchedule() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedModality, setSelectedModality] = useState(
     () => searchParams.get('modalidade') || 'ALL'
+  );
+  const [selectedTeacher, setSelectedTeacher] = useState(
+    () => searchParams.get('professor') || 'ALL'
   );
   const [selectedShift, setSelectedShift] = useState('ALL');
   const [selectedDay, setSelectedDay] = useState('ALL');
@@ -56,6 +59,10 @@ export default function PublicSchedule() {
     if (paramModality) {
       setSelectedModality(paramModality);
     }
+  }, [searchParams]);
+
+  useEffect(() => {
+    setSelectedTeacher(searchParams.get('professor') || 'ALL');
   }, [searchParams]);
 
   useEffect(() => {
@@ -93,6 +100,18 @@ export default function PublicSchedule() {
   const modalityOptions = Array.from(
     new Set(schedules.map((s) => s.modalities?.name).filter(Boolean))
   );
+  const teacherOptions = Array.from(
+    new Set(schedules.map((s) => s.profiles?.full_name).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }));
+
+  function handleTeacherChange(event) {
+    const teacher = event.target.value;
+    setSelectedTeacher(teacher);
+    const nextParams = new URLSearchParams(searchParams);
+    if (teacher === 'ALL') nextParams.delete('professor');
+    else nextParams.set('professor', teacher);
+    setSearchParams(nextParams, { replace: true });
+  }
 
   useEffect(() => {
     if (!loading && selectedModality !== 'ALL' && !modalityOptions.includes(selectedModality)) {
@@ -102,6 +121,13 @@ export default function PublicSchedule() {
 
   const filteredSchedules = schedules.filter((item) => {
     if (selectedModality !== 'ALL' && item.modalities?.name !== selectedModality) {
+      return false;
+    }
+    if (
+      !HIDE_TEACHERS_IN_PUBLIC_SCHEDULE &&
+      selectedTeacher !== 'ALL' &&
+      item.profiles?.full_name !== selectedTeacher
+    ) {
       return false;
     }
     if (selectedDay !== 'ALL' && item.day_of_week !== Number(selectedDay)) {
@@ -169,6 +195,21 @@ export default function PublicSchedule() {
                 </option>
               ))}
             </select>
+
+            {!HIDE_TEACHERS_IN_PUBLIC_SCHEDULE && (
+              <select
+                value={selectedTeacher}
+                onChange={handleTeacherChange}
+                className="w-full sm:w-auto text-sm border border-neutral-300 rounded-md bg-white px-3 py-1.5 text-neutral-800 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+              >
+                <option value="ALL">Todos os Professores</option>
+                {teacherOptions.map((teacher) => (
+                  <option key={teacher} value={teacher}>
+                    {teacher}
+                  </option>
+                ))}
+              </select>
+            )}
 
             <select
               value={selectedDay}

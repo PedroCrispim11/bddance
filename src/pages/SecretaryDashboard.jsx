@@ -17,6 +17,8 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Upload,
+  FileText,
 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -196,6 +198,64 @@ function sortItems(items, sortConfig, getValue) {
   );
 }
 
+function normalizeCsvValue(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function parseCsvRecords(text) {
+  const source = text.replace(/^\uFEFF/, '');
+  const firstLine = source.split(/\r?\n/, 1)[0] || '';
+  const countOutsideQuotes = (delimiter) => {
+    let count = 0;
+    let quoted = false;
+    for (let index = 0; index < firstLine.length; index += 1) {
+      if (firstLine[index] === '"') {
+        if (quoted && firstLine[index + 1] === '"') index += 1;
+        else quoted = !quoted;
+      } else if (!quoted && firstLine[index] === delimiter) {
+        count += 1;
+      }
+    }
+    return count;
+  };
+  const delimiter = countOutsideQuotes(';') > countOutsideQuotes(',') ? ';' : ',';
+  const records = [];
+  let record = [];
+  let field = '';
+  let quoted = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === '"') {
+      if (quoted && source[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && character === delimiter) {
+      record.push(field.trim());
+      field = '';
+    } else if (!quoted && (character === '\n' || character === '\r')) {
+      if (character === '\r' && source[index + 1] === '\n') index += 1;
+      record.push(field.trim());
+      if (record.some((value) => value !== '')) records.push(record);
+      record = [];
+      field = '';
+    } else {
+      field += character;
+    }
+  }
+
+  record.push(field.trim());
+  if (record.some((value) => value !== '')) records.push(record);
+  return records;
+}
+
 export default function SecretaryDashboard() {
   const [activeTab, setActiveTab] = useState('schedules'); // schedules | teachers | modalities
 
@@ -221,6 +281,10 @@ export default function SecretaryDashboard() {
   const [schedDay, setSchedDay] = useState(1);
   const [schedHour, setSchedHour] = useState(18);
   const [schedLevel, setSchedLevel] = useState('Iniciante');
+  const [csvFileName, setCsvFileName] = useState('');
+  const [csvPreview, setCsvPreview] = useState([]);
+  const [csvImporting, setCsvImporting] = useState(false);
+  const [csvImportSummary, setCsvImportSummary] = useState(null);
 
   // Form Professor (US11)
   const [profFullName, setProfFullName] = useState('');
@@ -367,6 +431,311 @@ export default function SecretaryDashboard() {
     await pendingConfirmation.action();
     setConfirmingAction(false);
     setPendingConfirmation(null);
+  }
+
+  async function handleScheduleCsvChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setCsvFileName(file.name);
+    setCsvPreview([]);
+    setCsvImportSummary(null);
+    setFeedback({ type: '', text: '' });
+
+    try {
+      const records = parseCsvRecords(await file.text());
+      if (records.length < 2) {
+        setFeedback({ type: 'error', text: 'O CSV precisa conter cabeçalho e ao menos uma linha de horário.' });
+        return;
+      }
+
+      const headers = records[0].map((header) => normalizeCsvValue(header).replace(/\s+/g, '_'));
+      const requiredHeaders = ['dia_semana', 'horario_inicio', 'modalidade', 'nivel'];
+      const missingHeaders = requiredHeaders.filter((header) => !headers.includes(header));
+      if (missingHeaders.length > 0) {
+        setCsvPreview([{
+          line: 1,
+          values: {},
+          errors: [`Cabeçalho ausente: ${missingHeaders.join(', ')}`],
+          payload: null,
+        }]);
+        return;
+      }
+
+      const validLevels = ['Iniciante', 'Intermediário', 'Avançado', 'Não se aplica'];
+      const allowedHours = new Set([9, 10, 11, 17, 18, 19, 20]);
+      const weekdayNames = [
+        'segunda-feira',
+        'terca-feira',
+        'quarta-feira',
+        'quinta-feira',
+        'sexta-feira',
+        'sabado',
+      ];
+      const rows = records.slice(1).map((cells, index) => {
+        const values = Object.fromEntries(headers.map((header, cellIndex) => [header, cells[cellIndex] || '']));
+        const errors = [];
+        const dayValue = normalizeCsvValue(values.dia_semana);
+        const namedDay = weekdayNames.indexOf(dayValue) + 1;
+        const day = /^\d+$/.test(dayValue)
+          ? Number(dayValue)
+          : namedDay || DAYS_OF_WEEK.find((item) => normalizeCsvValue(item.label) === dayValue)?.value;
+        if (!Number.isInteger(day) || day < 1 || day > 6) errors.push('Dia da semana inválido. Use Segunda-feira a Sábado ou 1 a 6.');
+
+        const timeMatch = normalizeCsvValue(values.horario_inicio).match(/^(\d{1,2})(?:(?::|h)(\d{2}))?$/);
+        const hour = timeMatch && (!timeMatch[2] || Number(timeMatch[2]) === 0) ? Number(timeMatch[1]) : NaN;
+        if (!allowedHours.has(hour)) errors.push('Horário inválido. Use 09, 10, 11, 17, 18, 19 ou 20 horas.');
+
+        const modality = modalities.find((item) => normalizeCsvValue(item.name) === normalizeCsvValue(values.modalidade));
+        if (!modality) errors.push(`Modalidade não encontrada: ${values.modalidade || '(vazia)'}.`);
+
+        const rawLevel = values.nivel.trim();
+        const level = rawLevel
+          ? validLevels.find((candidate) => normalizeCsvValue(candidate) === normalizeCsvValue(rawLevel))
+          : 'Não se aplica';
+        if (!level) errors.push(`Nível inválido: ${rawLevel}.`);
+
+        const teacherName = String(values.professor || '').trim();
+        let teacherId = null;
+        if (teacherName && normalizeCsvValue(teacherName) !== 'a definir') {
+          const teacher = teachers.find((item) =>
+            normalizeCsvValue(item.full_name) === normalizeCsvValue(teacherName) ||
+            normalizeCsvValue(item.username) === normalizeCsvValue(teacherName)
+          );
+          if (teacher) teacherId = teacher.id;
+          else errors.push(`Professor não encontrado por nome ou usuário: ${teacherName}.`);
+        }
+
+        return {
+          line: index + 2,
+          values,
+          errors,
+          payload: errors.length === 0
+            ? {
+              teacher_id: teacherId,
+              modality_id: modality.id,
+              day_of_week: day,
+              start_hour: hour,
+              level,
+            }
+            : null,
+        };
+      });
+
+      setCsvPreview(rows);
+      if (rows.length === 0) setFeedback({ type: 'error', text: 'O CSV não contém linhas para importar.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: `Não foi possível ler o CSV: ${error.message}` });
+    }
+  }
+
+  async function insertCsvSchedules(rows) {
+    setCsvImporting(true);
+    setCsvImportSummary(null);
+    const { data: insertedSchedules, error } = await supabase
+      .from('schedules')
+      .insert(rows)
+      .select();
+
+    if (error) {
+      setCsvImporting(false);
+      setFeedback({ type: 'error', text: `Erro ao importar horários: ${error.message}` });
+      return;
+    }
+
+    setCsvPreview([]);
+    setCsvFileName('');
+
+    const imported = insertedSchedules || [];
+    const unassigned = imported.filter((schedule) => !schedule.teacher_id);
+    const modalityIds = [...new Set(unassigned.map((schedule) => schedule.modality_id))];
+    let teacherLinks = [];
+
+    if (modalityIds.length > 0) {
+      const { data, error: linksError } = await supabase
+        .from('teacher_modalities')
+        .select('teacher_id, modality_id')
+        .in('modality_id', modalityIds);
+
+      if (linksError) {
+        setCsvImporting(false);
+        setCsvImportSummary({ added: imported.length, automatic: 0, confirmed: 0 });
+        setFeedback({
+          type: 'error',
+          text: `${imported.length} horário(s) adicionados, mas não foi possível consultar os professores por modalidade: ${linksError.message}`,
+        });
+        await loadAll();
+        return;
+      }
+      teacherLinks = data || [];
+    }
+
+    const linkedTeacherIds = [...new Set(teacherLinks.map((link) => link.teacher_id).filter(Boolean))];
+    let occupiedSchedules = [];
+    if (linkedTeacherIds.length > 0) {
+      const { data, error: schedulesError } = await supabase
+        .from('schedules')
+        .select('teacher_id, day_of_week, start_hour, modality_id')
+        .in('teacher_id', linkedTeacherIds);
+
+      if (schedulesError) {
+        setCsvImporting(false);
+        setCsvImportSummary({ added: imported.length, automatic: 0, confirmed: 0 });
+        setFeedback({
+          type: 'error',
+          text: `${imported.length} horário(s) adicionados, mas não foi possível conferir conflitos: ${schedulesError.message}`,
+        });
+        await loadAll();
+        return;
+      }
+      occupiedSchedules = data || [];
+    }
+
+    const isOccupied = (teacherId, schedule) => occupiedSchedules.some((existing) =>
+      existing.teacher_id === teacherId &&
+      existing.day_of_week === schedule.day_of_week &&
+      existing.start_hour === schedule.start_hour
+    );
+    const pendingConflictLinks = [];
+    let automaticallyLinked = 0;
+    const linkErrors = [];
+
+    for (const schedule of unassigned) {
+      const modalityTeacherIds = new Set(
+        teacherLinks
+          .filter((link) => link.modality_id === schedule.modality_id)
+          .map((link) => link.teacher_id)
+      );
+      const candidates = teachers.filter((teacher) =>
+        modalityTeacherIds.has(teacher.id) && teacher.role !== 'secretaria'
+      );
+      const availableTeacher = candidates.find((teacher) => !isOccupied(teacher.id, schedule));
+
+      if (availableTeacher) {
+        const { data, error: updateError } = await supabase
+          .from('schedules')
+          .update({ teacher_id: availableTeacher.id })
+          .eq('id', schedule.id)
+          .is('teacher_id', null)
+          .select('id')
+          .maybeSingle();
+
+        if (updateError) {
+          linkErrors.push(`${availableTeacher.full_name}: ${updateError.message}`);
+        } else if (data) {
+          automaticallyLinked += 1;
+          occupiedSchedules.push({
+            teacher_id: availableTeacher.id,
+            day_of_week: schedule.day_of_week,
+            start_hour: schedule.start_hour,
+            modality_id: schedule.modality_id,
+          });
+        }
+      } else if (candidates.length > 0) {
+        const teacher = candidates[0];
+        const existing = occupiedSchedules.find((item) =>
+          item.teacher_id === teacher.id &&
+          item.day_of_week === schedule.day_of_week &&
+          item.start_hour === schedule.start_hour
+        );
+        pendingConflictLinks.push({ schedule, teacher, existing });
+      }
+    }
+
+    setCsvImporting(false);
+    setCsvImportSummary({ added: imported.length, automatic: automaticallyLinked, confirmed: 0 });
+    await loadAll();
+
+    if (pendingConflictLinks.length > 0) {
+      const conflicts = pendingConflictLinks.map(({ schedule, teacher, existing }) => {
+        const day = DAYS_OF_WEEK.find((item) => item.value === schedule.day_of_week)?.label;
+        const hour = VALID_SLOTS.find((item) => item.value === schedule.start_hour)?.label;
+        const existingModality = modalities.find((item) => item.id === existing?.modality_id)?.name;
+        const importedModality = modalities.find((item) => item.id === schedule.modality_id)?.name;
+        return `${teacher.full_name}: ${day}, ${hour} já possui ${existingModality || 'outra aula'}; novo horário de ${importedModality || 'modalidade importada'}.`;
+      });
+
+      setPendingConfirmation({
+        title: 'Conflito ao vincular professores',
+        message: `Os horários foram adicionados sem professor. Há choque com aulas existentes: ${conflicts.join(' • ')} Deseja vincular mesmo assim?`,
+        confirmLabel: 'Vincular mesmo assim',
+        action: async () => {
+          let confirmed = 0;
+          const errors = [];
+          for (const { schedule, teacher } of pendingConflictLinks) {
+            const { data, error: updateError } = await supabase
+              .from('schedules')
+              .update({ teacher_id: teacher.id })
+              .eq('id', schedule.id)
+              .is('teacher_id', null)
+              .select('id')
+              .maybeSingle();
+            if (updateError) errors.push(`${teacher.full_name}: ${updateError.message}`);
+            else if (data) confirmed += 1;
+          }
+
+          setCsvImportSummary((current) => ({
+            ...current,
+            confirmed,
+          }));
+          setFeedback(errors.length > 0
+            ? { type: 'error', text: `Vínculo confirmado para ${confirmed} horário(s), mas houve falhas: ${errors.join(' • ')}` }
+            : { type: 'success', text: `Importação concluída: ${imported.length} horário(s) adicionados, ${automaticallyLinked} vinculados automaticamente e ${confirmed} vinculados após confirmação.` }
+          );
+          await loadAll();
+        },
+      });
+    } else {
+      setFeedback({
+        type: linkErrors.length > 0 ? 'error' : 'success',
+        text: linkErrors.length > 0
+          ? `${imported.length} horário(s) adicionados; ${automaticallyLinked} vinculados automaticamente. Falhas: ${linkErrors.join(' • ')}`
+          : `Importação concluída: ${imported.length} horário(s) adicionados, ${automaticallyLinked} vinculados automaticamente a professores.`,
+      });
+    }
+  }
+
+  async function handleImportCsv() {
+    const validRows = csvPreview.filter((row) => row.payload).map((row) => row.payload);
+    if (validRows.length === 0) return;
+
+    const conflicts = [];
+    const seenImportedSlots = new Map();
+    validRows.forEach((row) => {
+      if (!row.teacher_id) return;
+      const teacher = teachers.find((item) => item.id === row.teacher_id);
+      const day = DAYS_OF_WEEK.find((item) => item.value === row.day_of_week)?.label;
+      const hour = VALID_SLOTS.find((item) => item.value === row.start_hour)?.label;
+      const existing = schedules.filter((schedule) =>
+        schedule.teacher_id === row.teacher_id &&
+        schedule.day_of_week === row.day_of_week &&
+        schedule.start_hour === row.start_hour
+      );
+      existing.forEach((schedule) => {
+        const modality = schedule.modalities?.name || modalities.find((item) => item.id === schedule.modality_id)?.name;
+        conflicts.push(`${teacher?.full_name || 'Professor'}: ${day}, ${hour} já possui ${modality || 'uma aula'}.`);
+      });
+
+      const slotKey = `${row.teacher_id}-${row.day_of_week}-${row.start_hour}`;
+      if (seenImportedSlots.has(slotKey)) {
+        conflicts.push(`${teacher?.full_name || 'Professor'}: ${day}, ${hour} aparece mais de uma vez neste CSV.`);
+      } else {
+        seenImportedSlots.set(slotKey, true);
+      }
+    });
+
+    if (conflicts.length > 0) {
+      setPendingConfirmation({
+        title: 'Conflito de horários no CSV',
+        message: `Há horários do mesmo professor que já estão ocupados ou repetidos no arquivo: ${Array.from(new Set(conflicts)).join(' • ')} Deseja importar mesmo assim?`,
+        confirmLabel: 'Importar mesmo assim',
+        action: () => insertCsvSchedules(validRows),
+      });
+      return;
+    }
+
+    await insertCsvSchedules(validRows);
   }
 
   // --- US04 & US05: Salvar/Editar Turma ---
@@ -765,6 +1134,7 @@ export default function SecretaryDashboard() {
         {/* ==================== ABA 1: TURMAS E HORÁRIOS (US04, US05, US06) ==================== */}
         {activeTab === 'schedules' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="space-y-8 lg:col-span-1">
             <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm h-fit">
               <h2 className="font-serif font-normal text-neutral-900 text-xl mb-4">
                 {editingSchedId ? 'Editar Turma / Horário' : 'Cadastrar Nova Turma'}
@@ -881,6 +1251,126 @@ export default function SecretaryDashboard() {
                 </div>
               </form>
             </section>
+
+            <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
+              <div className="mb-5 rounded-md border border-[#C5A059]/45 bg-[#FAF8F5] p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-2.5">
+                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#9A7630]" />
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">Importar horários por CSV</h3>
+                      <p className="mt-0.5 text-xs text-neutral-600">
+                        Colunas: dia_semana, horario_inicio, modalidade, nivel e professor (opcional). Aceita separador vírgula ou ponto e vírgula.
+                      </p>
+                    </div>
+                  </div>
+                  <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-[#C5A059]/70 bg-[#0A0A0A] px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-[#E5C585] transition hover:bg-[#1b1b1b]">
+                    <Upload className="h-4 w-4" />
+                    Selecionar CSV
+                    <input
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={handleScheduleCsvChange}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+
+                {csvFileName && (
+                  <p className="mt-3 text-xs text-neutral-600">Arquivo: <span className="font-medium text-neutral-800">{csvFileName}</span></p>
+                )}
+
+                {csvImportSummary && (
+                  <p className="mt-3 rounded-md border border-[#C5A059]/35 bg-white px-3 py-2 text-xs text-neutral-700">
+                    Importação: <strong>{csvImportSummary.added}</strong> horário(s) adicionados, <strong>{csvImportSummary.automatic}</strong> vinculados automaticamente
+                    {csvImportSummary.confirmed > 0 && (
+                      <span> e <strong>{csvImportSummary.confirmed}</strong> vinculados após confirmação</span>
+                    )}.
+                  </p>
+                )}
+
+                {csvPreview.length > 0 && (
+                  <div className="mt-4 border-t border-[#C5A059]/30 pt-3">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-neutral-700">
+                        Prévia: <span className="text-emerald-700">{csvPreview.filter((row) => row.payload).length} válida(s)</span>
+                        {' / '}
+                        <span className="text-rose-700">{csvPreview.filter((row) => !row.payload).length} inválida(s)</span>
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCsvPreview([]);
+                            setCsvFileName('');
+                            setCsvImportSummary(null);
+                          }}
+                          className="rounded px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-white hover:text-neutral-900"
+                        >
+                          Limpar prévia
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleImportCsv}
+                          disabled={csvImporting || !csvPreview.some((row) => row.payload)}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-[#C5A059] px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#d6b36c] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          {csvImporting ? 'Importando...' : `Importar ${csvPreview.filter((row) => row.payload).length} válida(s)`}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="max-h-64 overflow-auto rounded-md border border-neutral-200 bg-white">
+                      <table className="w-full min-w-[680px] text-left text-xs">
+                        <thead className="sticky top-0 bg-[#0A0A0A] text-[#E5C585]">
+                          <tr>
+                            <th className="px-2.5 py-2">Linha</th>
+                            <th className="px-2.5 py-2">Dia</th>
+                            <th className="px-2.5 py-2">Horário</th>
+                            <th className="px-2.5 py-2">Modalidade</th>
+                            <th className="px-2.5 py-2">Professor</th>
+                            <th className="px-2.5 py-2">Nível</th>
+                            <th className="px-2.5 py-2">Resultado</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                          {csvPreview.map((row) => {
+                            const dayLabel = row.payload
+                              ? DAYS_OF_WEEK.find((day) => day.value === row.payload.day_of_week)?.label
+                              : row.values.dia_semana;
+                            const timeLabel = row.payload
+                              ? VALID_SLOTS.find((slot) => slot.value === row.payload.start_hour)?.label
+                              : row.values.horario_inicio;
+                            const modalityLabel = row.payload
+                              ? modalities.find((item) => item.id === row.payload.modality_id)?.name
+                              : row.values.modalidade;
+                            const teacherLabel = row.payload
+                              ? (teachers.find((item) => item.id === row.payload.teacher_id)?.full_name || 'A definir')
+                              : (row.values.professor || 'A definir');
+
+                            return (
+                              <tr key={row.line} className={row.payload ? '' : 'bg-rose-50/60'}>
+                                <td className="px-2.5 py-2 font-medium text-neutral-700">{row.line}</td>
+                                <td className="px-2.5 py-2">{dayLabel || '—'}</td>
+                                <td className="px-2.5 py-2">{timeLabel || '—'}</td>
+                                <td className="px-2.5 py-2">{modalityLabel || '—'}</td>
+                                <td className="px-2.5 py-2">{teacherLabel || 'A definir'}</td>
+                                <td className="px-2.5 py-2">{row.payload?.level || row.values.nivel || 'Não se aplica'}</td>
+                                <td className={`px-2.5 py-2 ${row.payload ? 'font-medium text-emerald-700' : 'text-rose-700'}`}>
+                                  {row.payload ? 'Válida' : row.errors.join(' ')}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+            </div>
 
             <section className="lg:col-span-2 bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
               {/* Barra de Filtros US06 */}

@@ -144,7 +144,7 @@ const FACULTY = [
     name: 'Andrey Oliveira',
     specialty: 'Ballet Clássico',
     bio: 'Andrey Oliveira é bailarino, professor e coreógrafo com atuação destacada na cena da dança em Uberaba (MG) e região. Atualmente integra o corpo docente da Beth Dorça Dance e possui trajetória marcada pela pesquisa do movimento, interpretação cênica e criação coreográfica, com passagens pelo elenco da Cia Estável Promodança (2023/2024) e trabalhos desenvolvidos junto à Companhia Balé Oficina. Paralelamente à carreira artística, é graduando em Ciências Biológicas pela Universidade Federal do Triângulo Mineiro (UFTM).',
-    photo: '/andrey-oliveira.jpeg',
+    photo: null,
     classes: [],
   },
   {
@@ -211,6 +211,20 @@ function normalizeName(value) {
     .trim()
     .toLowerCase();
 }
+
+function getDefaultTeacherPhoto(name) {
+  const initials = (name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#0A0A0A"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#C5A059" font-family="serif" font-size="25">${initials}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 
 export default function Home() {
   const [facultyList, setFacultyList] = useState(FACULTY);
@@ -512,21 +526,51 @@ export default function Home() {
 
           {/* Professores em colunas proporcionais */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-            {facultyList.map((teacher) => (
-              <button
-                key={teacher.name}
-                type="button"
-                onClick={() => setSelectedTeacher(teacher)}
-                className="group rounded-md border border-[#C5A059]/45 bg-white px-5 py-3.5 text-center shadow-sm transition hover:border-[#C5A059] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-              >
-                <span className="block text-sm font-medium text-neutral-800 group-hover:text-[#9A7630] transition-colors">
-                  {teacher.name}
-                </span>
-                <span className="mt-1 block text-[11px] text-neutral-400 group-hover:text-[#9A7630]/80">
-                  Ver perfil e turmas
-                </span>
-              </button>
-            ))}
+            {facultyList.map((teacher) => {
+              const [firstName, ...surnameParts] = teacher.name.trim().split(/\s+/);
+              const initials = teacher.name
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toUpperCase();
+
+              return (
+                <button
+                  key={teacher.name}
+                  type="button"
+                  onClick={() => setSelectedTeacher(teacher)}
+                  className="group flex items-center gap-4 rounded-md border border-[#C5A059]/45 bg-white p-3.5 text-left shadow-sm transition hover:border-[#C5A059] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                >
+                  <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-sm border border-[#C5A059]/50 bg-[#0A0A0A]">
+                    <img
+                      src={teacher.photo || getDefaultTeacherPhoto(teacher.name)}
+                      alt={teacher.name}
+                      className="h-full w-full object-cover object-top"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                        event.currentTarget.nextElementSibling?.classList.remove('hidden');
+                      }}
+                    />
+                    <span className="absolute inset-0 hidden items-center justify-center font-serif text-lg font-semibold text-[#C5A059]">
+                      {initials}
+                    </span>
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-serif text-sm font-semibold uppercase leading-tight text-neutral-900 transition-colors group-hover:text-[#9A7630]">
+                      {firstName}
+                      <span className="block">{surnameParts.join(' ')}</span>
+                    </span>
+                    <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A7630]">
+                      VER PERFIL E TURMAS
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* EQUIPE ADMINISTRATIVA & COMUNICAÇÃO */}
@@ -759,6 +803,7 @@ export default function Home() {
                 </p>
                 <h3 className="mt-1 font-serif text-xl font-normal text-white">
                   {selectedTeacher.name}
+
                 </h3>
               </div>
               <button
