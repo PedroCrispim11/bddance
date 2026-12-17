@@ -998,6 +998,49 @@ export default function SecretaryDashboard() {
     setModActive(m.active);
   }
 
+  async function handleDeleteModality(modality) {
+    setFeedback({ type: '', text: '' });
+    const { data: linkedSchedules, error: schedulesError } = await supabase
+      .from('schedules')
+      .select('id')
+      .eq('modality_id', modality.id)
+      .limit(1);
+
+    if (schedulesError) {
+      setFeedback({ type: 'error', text: `Não foi possível verificar as turmas vinculadas: ${schedulesError.message}` });
+      return;
+    }
+
+    if (linkedSchedules?.length > 0) {
+      setFeedback({
+        type: 'error',
+        text: `A modalidade "${modality.name}" possui turmas vinculadas. Inative-a em vez de excluir para preservar a grade.`,
+      });
+      return;
+    }
+
+    setPendingConfirmation({
+      title: 'Excluir modalidade',
+      message: `Tem certeza que deseja excluir a modalidade "${modality.name}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir modalidade',
+      action: async () => {
+        const { error } = await supabase
+          .from('modalities')
+          .delete()
+          .eq('id', modality.id);
+
+        if (error) {
+          setFeedback({ type: 'error', text: `Erro ao excluir modalidade: ${error.message}` });
+          return;
+        }
+
+        setModalities((previous) => previous.filter((item) => item.id !== modality.id));
+        setTeacherModalities((previous) => previous.filter((item) => item.modality_id !== modality.id));
+        setFeedback({ type: 'success', text: `Modalidade "${modality.name}" excluída.` });
+      },
+    });
+  }
+
   const filteredSchedules = schedules.filter((s) => {
     if (filterTeacher !== 'ALL' && s.teacher_id !== filterTeacher) return false;
     if (filterModality !== 'ALL' && s.modality_id !== filterModality) return false;
@@ -1135,63 +1178,25 @@ export default function SecretaryDashboard() {
         {activeTab === 'schedules' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="space-y-8 lg:col-span-1">
-            <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm h-fit">
-              <h2 className="font-serif font-normal text-neutral-900 text-xl mb-4">
-                {editingSchedId ? 'Editar Turma / Horário' : 'Cadastrar Nova Turma'}
-              </h2>
+              <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm h-fit">
+                <h2 className="font-serif font-normal text-neutral-900 text-xl mb-4">
+                  {editingSchedId ? 'Editar Turma / Horário' : 'Cadastrar Nova Turma'}
+                </h2>
 
-              <form onSubmit={handleSaveSchedule} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">
-                    Professor
-                  </label>
-                  <select
-                    value={schedTeacherId}
-                    onChange={(e) => setSchedTeacherId(e.target.value)}
-                    className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
-                  >
-                    <option value="">A definir</option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.full_name} ({t.username})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">
-                    Modalidade
-                  </label>
-                  <select
-                    value={schedModalityId}
-                    onChange={(e) => setSchedModalityId(e.target.value)}
-                    required
-                    className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
-                  >
-                    {modalities
-                      .filter((m) => m.active || m.id === schedModalityId)
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <form onSubmit={handleSaveSchedule} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">
-                      Dia
+                      Professor
                     </label>
                     <select
-                      value={schedDay}
-                      onChange={(e) => setSchedDay(Number(e.target.value))}
+                      value={schedTeacherId}
+                      onChange={(e) => setSchedTeacherId(e.target.value)}
                       className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
                     >
-                      {DAYS_OF_WEEK.map((d) => (
-                        <option key={d.value} value={d.value}>
-                          {d.label}
+                      <option value="">A definir</option>
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name} ({t.username})
                         </option>
                       ))}
                     </select>
@@ -1199,177 +1204,215 @@ export default function SecretaryDashboard() {
 
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">
-                      Horário
+                      Modalidade
                     </label>
                     <select
-                      value={schedHour}
-                      onChange={(e) => setSchedHour(Number(e.target.value))}
+                      value={schedModalityId}
+                      onChange={(e) => setSchedModalityId(e.target.value)}
+                      required
                       className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
                     >
-                      {VALID_SLOTS.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
+                      {modalities
+                        .filter((m) => m.active || m.id === schedModalityId)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
                     </select>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">
-                    Nível
-                  </label>
-                  <select
-                    value={schedLevel}
-                    onChange={(e) => setSchedLevel(e.target.value)}
-                    className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
-                  >
-                    {LEVELS.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    className="flex-1 bg-[#C5A059] hover:bg-[#d6b36c] text-black font-semibold py-2.5 rounded-md text-sm transition"
-                  >
-                    {editingSchedId ? 'Salvar Alterações' : 'Cadastrar Turma'}
-                  </button>
-                  {editingSchedId && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingSchedId(null)}
-                      className="px-3 py-2.5 border border-neutral-300 hover:border-[#C5A059] rounded-md text-sm bg-white transition"
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                </div>
-              </form>
-            </section>
-
-            <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
-              <div className="mb-5 rounded-md border border-[#C5A059]/45 bg-[#FAF8F5] p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-2.5">
-                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#9A7630]" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-neutral-900">Importar horários por CSV</h3>
-                      <p className="mt-0.5 text-xs text-neutral-600">
-                        Colunas: dia_semana, horario_inicio, modalidade, nivel e professor (opcional). Aceita separador vírgula ou ponto e vírgula.
-                      </p>
+                      <label className="block text-sm font-medium text-neutral-700 mb-1">
+                        Dia
+                      </label>
+                      <select
+                        value={schedDay}
+                        onChange={(e) => setSchedDay(Number(e.target.value))}
+                        className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                      >
+                        {DAYS_OF_WEEK.map((d) => (
+                          <option key={d.value} value={d.value}>
+                            {d.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-700 mb-1">
+                        Horário
+                      </label>
+                      <select
+                        value={schedHour}
+                        onChange={(e) => setSchedHour(Number(e.target.value))}
+                        className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                      >
+                        {VALID_SLOTS.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
-                  <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-[#C5A059]/70 bg-[#0A0A0A] px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-[#E5C585] transition hover:bg-[#1b1b1b]">
-                    <Upload className="h-4 w-4" />
-                    Selecionar CSV
-                    <input
-                      type="file"
-                      accept=".csv,text/csv"
-                      onChange={handleScheduleCsvChange}
-                      className="sr-only"
-                    />
-                  </label>
-                </div>
 
-                {csvFileName && (
-                  <p className="mt-3 text-xs text-neutral-600">Arquivo: <span className="font-medium text-neutral-800">{csvFileName}</span></p>
-                )}
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">
+                      Nível
+                    </label>
+                    <select
+                      value={schedLevel}
+                      onChange={(e) => setSchedLevel(e.target.value)}
+                      className="w-full bg-white border border-neutral-300 rounded-md px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059]"
+                    >
+                      {LEVELS.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                {csvImportSummary && (
-                  <p className="mt-3 rounded-md border border-[#C5A059]/35 bg-white px-3 py-2 text-xs text-neutral-700">
-                    Importação: <strong>{csvImportSummary.added}</strong> horário(s) adicionados, <strong>{csvImportSummary.automatic}</strong> vinculados automaticamente
-                    {csvImportSummary.confirmed > 0 && (
-                      <span> e <strong>{csvImportSummary.confirmed}</strong> vinculados após confirmação</span>
-                    )}.
-                  </p>
-                )}
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      type="submit"
+                      className="flex-1 bg-[#C5A059] hover:bg-[#d6b36c] text-black font-semibold py-2.5 rounded-md text-sm transition"
+                    >
+                      {editingSchedId ? 'Salvar Alterações' : 'Cadastrar Turma'}
+                    </button>
+                    {editingSchedId && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingSchedId(null)}
+                        className="px-3 py-2.5 border border-neutral-300 hover:border-[#C5A059] rounded-md text-sm bg-white transition"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </section>
 
-                {csvPreview.length > 0 && (
-                  <div className="mt-4 border-t border-[#C5A059]/30 pt-3">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-medium text-neutral-700">
-                        Prévia: <span className="text-emerald-700">{csvPreview.filter((row) => row.payload).length} válida(s)</span>
-                        {' / '}
-                        <span className="text-rose-700">{csvPreview.filter((row) => !row.payload).length} inválida(s)</span>
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCsvPreview([]);
-                            setCsvFileName('');
-                            setCsvImportSummary(null);
-                          }}
-                          className="rounded px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-white hover:text-neutral-900"
-                        >
-                          Limpar prévia
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleImportCsv}
-                          disabled={csvImporting || !csvPreview.some((row) => row.payload)}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-[#C5A059] px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#d6b36c] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <Upload className="h-3.5 w-3.5" />
-                          {csvImporting ? 'Importando...' : `Importar ${csvPreview.filter((row) => row.payload).length} válida(s)`}
-                        </button>
+              <section className="bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
+                <div className="mb-5 rounded-md border border-[#C5A059]/45 bg-[#FAF8F5] p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-2.5">
+                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#9A7630]" />
+                      <div>
+                        <h3 className="text-sm font-semibold text-neutral-900">Importar horários por CSV</h3>
+                        <p className="mt-0.5 text-xs text-neutral-600">
+                          Colunas: dia_semana, horario_inicio, modalidade, nivel e professor (opcional). Aceita separador vírgula ou ponto e vírgula.
+                        </p>
                       </div>
                     </div>
-
-                    <div className="max-h-64 overflow-auto rounded-md border border-neutral-200 bg-white">
-                      <table className="w-full min-w-[680px] text-left text-xs">
-                        <thead className="sticky top-0 bg-[#0A0A0A] text-[#E5C585]">
-                          <tr>
-                            <th className="px-2.5 py-2">Linha</th>
-                            <th className="px-2.5 py-2">Dia</th>
-                            <th className="px-2.5 py-2">Horário</th>
-                            <th className="px-2.5 py-2">Modalidade</th>
-                            <th className="px-2.5 py-2">Professor</th>
-                            <th className="px-2.5 py-2">Nível</th>
-                            <th className="px-2.5 py-2">Resultado</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
-                          {csvPreview.map((row) => {
-                            const dayLabel = row.payload
-                              ? DAYS_OF_WEEK.find((day) => day.value === row.payload.day_of_week)?.label
-                              : row.values.dia_semana;
-                            const timeLabel = row.payload
-                              ? VALID_SLOTS.find((slot) => slot.value === row.payload.start_hour)?.label
-                              : row.values.horario_inicio;
-                            const modalityLabel = row.payload
-                              ? modalities.find((item) => item.id === row.payload.modality_id)?.name
-                              : row.values.modalidade;
-                            const teacherLabel = row.payload
-                              ? (teachers.find((item) => item.id === row.payload.teacher_id)?.full_name || 'A definir')
-                              : (row.values.professor || 'A definir');
-
-                            return (
-                              <tr key={row.line} className={row.payload ? '' : 'bg-rose-50/60'}>
-                                <td className="px-2.5 py-2 font-medium text-neutral-700">{row.line}</td>
-                                <td className="px-2.5 py-2">{dayLabel || '—'}</td>
-                                <td className="px-2.5 py-2">{timeLabel || '—'}</td>
-                                <td className="px-2.5 py-2">{modalityLabel || '—'}</td>
-                                <td className="px-2.5 py-2">{teacherLabel || 'A definir'}</td>
-                                <td className="px-2.5 py-2">{row.payload?.level || row.values.nivel || 'Não se aplica'}</td>
-                                <td className={`px-2.5 py-2 ${row.payload ? 'font-medium text-emerald-700' : 'text-rose-700'}`}>
-                                  {row.payload ? 'Válida' : row.errors.join(' ')}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-[#C5A059]/70 bg-[#0A0A0A] px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-[#E5C585] transition hover:bg-[#1b1b1b]">
+                      <Upload className="h-4 w-4" />
+                      Selecionar CSV
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        onChange={handleScheduleCsvChange}
+                        className="sr-only"
+                      />
+                    </label>
                   </div>
-                )}
-              </div>
-            </section>
+
+                  {csvFileName && (
+                    <p className="mt-3 text-xs text-neutral-600">Arquivo: <span className="font-medium text-neutral-800">{csvFileName}</span></p>
+                  )}
+
+                  {csvImportSummary && (
+                    <p className="mt-3 rounded-md border border-[#C5A059]/35 bg-white px-3 py-2 text-xs text-neutral-700">
+                      Importação: <strong>{csvImportSummary.added}</strong> horário(s) adicionados, <strong>{csvImportSummary.automatic}</strong> vinculados automaticamente
+                      {csvImportSummary.confirmed > 0 && (
+                        <span> e <strong>{csvImportSummary.confirmed}</strong> vinculados após confirmação</span>
+                      )}.
+                    </p>
+                  )}
+
+                  {csvPreview.length > 0 && (
+                    <div className="mt-4 border-t border-[#C5A059]/30 pt-3">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-neutral-700">
+                          Prévia: <span className="text-emerald-700">{csvPreview.filter((row) => row.payload).length} válida(s)</span>
+                          {' / '}
+                          <span className="text-rose-700">{csvPreview.filter((row) => !row.payload).length} inválida(s)</span>
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCsvPreview([]);
+                              setCsvFileName('');
+                              setCsvImportSummary(null);
+                            }}
+                            className="rounded px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-white hover:text-neutral-900"
+                          >
+                            Limpar prévia
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleImportCsv}
+                            disabled={csvImporting || !csvPreview.some((row) => row.payload)}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#C5A059] px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#d6b36c] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                            {csvImporting ? 'Importando...' : `Importar ${csvPreview.filter((row) => row.payload).length} válida(s)`}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="max-h-64 overflow-auto rounded-md border border-neutral-200 bg-white">
+                        <table className="w-full min-w-[680px] text-left text-xs">
+                          <thead className="sticky top-0 bg-[#0A0A0A] text-[#E5C585]">
+                            <tr>
+                              <th className="px-2.5 py-2">Linha</th>
+                              <th className="px-2.5 py-2">Dia</th>
+                              <th className="px-2.5 py-2">Horário</th>
+                              <th className="px-2.5 py-2">Modalidade</th>
+                              <th className="px-2.5 py-2">Professor</th>
+                              <th className="px-2.5 py-2">Nível</th>
+                              <th className="px-2.5 py-2">Resultado</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-neutral-100">
+                            {csvPreview.map((row) => {
+                              const dayLabel = row.payload
+                                ? DAYS_OF_WEEK.find((day) => day.value === row.payload.day_of_week)?.label
+                                : row.values.dia_semana;
+                              const timeLabel = row.payload
+                                ? VALID_SLOTS.find((slot) => slot.value === row.payload.start_hour)?.label
+                                : row.values.horario_inicio;
+                              const modalityLabel = row.payload
+                                ? modalities.find((item) => item.id === row.payload.modality_id)?.name
+                                : row.values.modalidade;
+                              const teacherLabel = row.payload
+                                ? (teachers.find((item) => item.id === row.payload.teacher_id)?.full_name || 'A definir')
+                                : (row.values.professor || 'A definir');
+
+                              return (
+                                <tr key={row.line} className={row.payload ? '' : 'bg-rose-50/60'}>
+                                  <td className="px-2.5 py-2 font-medium text-neutral-700">{row.line}</td>
+                                  <td className="px-2.5 py-2">{dayLabel || '—'}</td>
+                                  <td className="px-2.5 py-2">{timeLabel || '—'}</td>
+                                  <td className="px-2.5 py-2">{modalityLabel || '—'}</td>
+                                  <td className="px-2.5 py-2">{teacherLabel || 'A definir'}</td>
+                                  <td className="px-2.5 py-2">{row.payload?.level || row.values.nivel || 'Não se aplica'}</td>
+                                  <td className={`px-2.5 py-2 ${row.payload ? 'font-medium text-emerald-700' : 'text-rose-700'}`}>
+                                    {row.payload ? 'Válida' : row.errors.join(' ')}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
             </div>
 
             <section className="lg:col-span-2 bg-white p-6 rounded-md border border-[#C5A059]/45 shadow-sm">
@@ -1604,13 +1647,26 @@ export default function SecretaryDashboard() {
                       )}
                     </div>
 
-                    <button
-                      onClick={() => startEditModality(m)}
-                      className="p-1.5 text-neutral-600 hover:bg-[#FAF8F5] hover:text-[#9A7630] rounded-md transition"
-                      title="Editar modalidade"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startEditModality(m)}
+                        className="p-1.5 text-neutral-600 hover:bg-[#FAF8F5] hover:text-[#9A7630] rounded-md transition"
+                        title="Editar modalidade"
+                        aria-label={`Editar ${m.name}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteModality(m)}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-2 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        title="Excluir modalidade"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Excluir
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
