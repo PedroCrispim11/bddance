@@ -169,6 +169,8 @@ export default function SecretaryDashboard() {
   const [teachers, setTeachers] = useState([]);
   const [modalities, setModalities] = useState([]);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const [pendingConfirmation, setPendingConfirmation] = useState(null);
+  const [confirmingAction, setConfirmingAction] = useState(false);
 
   // Filtros Dashboard Geral (US06)
   const [filterTeacher, setFilterTeacher] = useState('ALL');
@@ -254,18 +256,80 @@ export default function SecretaryDashboard() {
       setTeacherModalities((prev) => prev.filter((tm) => tm.id !== existing.id));
       setFeedback({ type: 'success', text: 'Modalidade removida do professor.' });
     } else {
-      const { data, error } = await supabase
-        .from('teacher_modalities')
-        .insert({ teacher_id: teacherId, modality_id: modalityId })
-        .select()
-        .single();
-      if (error) {
-        setFeedback({ type: 'error', text: `Erro ao atribuir modalidade: ${error.message}` });
-        return;
-      }
-      if (data) setTeacherModalities((prev) => [...prev, data]);
-      setFeedback({ type: 'success', text: 'Modalidade atribuída ao professor.' });
+      requestTeacherModalityAssignment(
+        [{ teacher_id: teacherId, modality_id: modalityId }],
+        'Modalidade atribuída ao professor.'
+      );
     }
+  }
+
+  function getTeacherScheduleConflicts(teacherId) {
+    const grouped = schedules.reduce((groups, schedule) => {
+      if (schedule.teacher_id !== teacherId) return groups;
+      const key = `${schedule.day_of_week}-${schedule.start_hour}`;
+      groups[key] = [...(groups[key] || []), schedule];
+      return groups;
+    }, {});
+
+    return Object.values(grouped).filter((group) => group.length > 1);
+  }
+
+  async function saveTeacherModalityLinks(links, successText) {
+    const { data, error } = await supabase
+      .from('teacher_modalities')
+      .insert(links)
+      .select();
+
+    if (error) {
+      setFeedback({
+        type: 'error',
+        text: error.code === '23505'
+          ? 'Esta modalidade já está atribuída ao professor.'
+          : `Erro ao atribuir modalidade: ${error.message}`,
+      });
+      return false;
+    }
+
+    if (data) setTeacherModalities((prev) => [...prev, ...data]);
+    if (successText) setFeedback({ type: 'success', text: successText });
+    return true;
+  }
+
+  function requestTeacherModalityAssignment(links, successText, onSuccess) {
+    const conflicts = getTeacherScheduleConflicts(links[0]?.teacher_id);
+    const action = async () => {
+      if (await saveTeacherModalityLinks(links, successText)) onSuccess?.();
+    };
+
+    if (conflicts.length > 0) {
+      const details = conflicts.map((group) => {
+        const day = DAYS_OF_WEEK.find((item) => item.value === group[0].day_of_week)?.label;
+        const hour = VALID_SLOTS.find((item) => item.value === group[0].start_hour)?.label;
+        const classes = group.map((schedule) => {
+          const modality = schedule.modalities?.name || modalities.find((item) => item.id === schedule.modality_id)?.name;
+          return `${modality || 'Modalidade não identificada'} (${schedule.level})`;
+        }).join(', ');
+        return `${day}, ${hour}: ${classes}`;
+      }).join('; ');
+
+      setPendingConfirmation({
+        title: 'Conflito de horários existente',
+        message: `Este professor já possui aulas simultâneas: ${details}. Deseja atribuir a modalidade mesmo assim?`,
+        confirmLabel: 'Cadastrar mesmo assim',
+        action,
+      });
+      return;
+    }
+
+    action();
+  }
+
+  async function confirmPendingAction() {
+    if (!pendingConfirmation) return;
+    setConfirmingAction(true);
+    await pendingConfirmation.action();
+    setConfirmingAction(false);
+    setPendingConfirmation(null);
   }
 
   // --- US04 & US05: Salvar/Editar Turma ---
@@ -281,8 +345,38 @@ export default function SecretaryDashboard() {
       level: schedLevel,
     };
 
-    const query = editingSchedId
-      ? supabase.from('schedules').update(payload).eq('id', editingSchedId)
+    const conflicts = schedules.filter((schedule) =>
+      payload.teacher_id &&
+      schedule.id !== editingSchedId &&
+      schedule.teacher_id === payload.teacher_id &&
+      schedule.day_of_week === payload.day_of_week &&
+      schedule.start_hour === payload.start_hour
+    );
+
+    if (conflicts.length > 0) {
+      const details = conflicts.map((schedule) => {
+        const modality = schedule.modalities?.name || modalities.find((item) => item.id === schedule.modality_id)?.name;
+        return `${modality || 'Modalidade não identificada'} (${schedule.level})`;
+      }).join(', ');
+      const day = DAYS_OF_WEEK.find((item) => item.value === payload.day_of_week)?.label;
+      const hour = VALID_SLOTS.find((item) => item.value === payload.start_hour)?.label;
+
+      setPendingConfirmation({
+        title: 'Conflito de horários',
+        message: `${details} já está(ão) marcada(s) para este professor em ${day}, ${hour}. Deseja cadastrar esta aula mesmo assim?`,
+        confirmLabel: 'Cadastrar mesmo assim',
+        action: () => saveSchedule(payload, editingSchedId),
+      });
+      return;
+    }
+
+    await saveSchedule(payload, editingSchedId);
+  }
+
+  async function saveSchedule(payload, editingId) {
+
+    const query = editingId
+      ? supabase.from('schedules').update(payload).eq('id', editingId)
       : supabase.from('schedules').insert(payload);
 
     const { error } = await query;
@@ -292,7 +386,7 @@ export default function SecretaryDashboard() {
         type: 'error',
         text:
           error.code === '23505'
-            ? 'Este professor já possui uma aula neste dia e horário.'
+            ? 'Não foi possível salvar: existe uma aula conflitante neste dia e horário.'
             : error.message,
       });
       return;
@@ -300,7 +394,7 @@ export default function SecretaryDashboard() {
 
     setFeedback({
       type: 'success',
-      text: editingSchedId ? 'Turma atualizada!' : 'Turma cadastrada com sucesso!',
+      text: editingId ? 'Turma atualizada!' : 'Turma cadastrada com sucesso!',
     });
     setEditingSchedId(null);
     loadAll();
@@ -441,15 +535,15 @@ export default function SecretaryDashboard() {
     }
 
     if (toAdd.length > 0) {
-      const { error: insError } = await supabase
-        .from('teacher_modalities')
-        .insert(toAdd.map((modality_id) => ({ teacher_id: editingTeacher.id, modality_id })));
-      if (insError) {
-        setFeedback({ type: 'error', text: `Erro ao atribuir modalidades: ${insError.message}` });
-        return;
-      }
+      const links = toAdd.map((modality_id) => ({ teacher_id: editingTeacher.id, modality_id }));
+      requestTeacherModalityAssignment(links, null, finishTeacherUpdate);
+      return;
     }
 
+    finishTeacherUpdate();
+  }
+
+  function finishTeacherUpdate() {
     setEditingTeacher(null);
     setFeedback({ type: 'success', text: 'Dados do professor atualizados com sucesso!' });
     loadAll();
@@ -1231,6 +1325,15 @@ export default function SecretaryDashboard() {
             </div>
           </div>
         )}
+        <ConfirmModal
+          open={Boolean(pendingConfirmation)}
+          title={pendingConfirmation?.title || ''}
+          message={pendingConfirmation?.message || ''}
+          confirmLabel={pendingConfirmation?.confirmLabel || 'Confirmar'}
+          loading={confirmingAction}
+          onConfirm={confirmPendingAction}
+          onCancel={() => setPendingConfirmation(null)}
+        />
         <ConfirmModal
           open={Boolean(deleteSchedId)}
           title="Excluir turma da grade"

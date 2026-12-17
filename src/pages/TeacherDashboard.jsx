@@ -18,6 +18,8 @@ export default function TeacherDashboard({ profile }) {
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [pendingConfirmation, setPendingConfirmation] = useState(null);
+  const [confirmingSchedule, setConfirmingSchedule] = useState(false);
 
   useEffect(() => {
     if (profile?.id) {
@@ -87,8 +89,32 @@ export default function TeacherDashboard({ profile }) {
       level,
     };
 
-    const query = editingId
-      ? supabase.from('schedules').update(payload).eq('id', editingId)
+    const conflicts = myClasses.filter((cls) =>
+      cls.id !== editingId &&
+      cls.day_of_week === payload.day_of_week &&
+      cls.start_hour === payload.start_hour
+    );
+
+    if (conflicts.length > 0) {
+      const details = conflicts.map((cls) => `${cls.modalities?.name || 'Modalidade não identificada'} (${cls.level})`).join(', ');
+      const day = DAYS_OF_WEEK.find((item) => item.value === payload.day_of_week)?.label;
+      const hour = VALID_SLOTS.find((item) => item.value === payload.start_hour)?.label;
+      setPendingConfirmation({
+        title: 'Conflito de horários',
+        message: `${details} já está(ão) marcada(s) para este horário em ${day}, ${hour}. Deseja cadastrar esta aula mesmo assim?`,
+        confirmLabel: 'Cadastrar mesmo assim',
+        action: () => saveSchedule(payload, editingId),
+      });
+      return;
+    }
+
+    await saveSchedule(payload, editingId);
+  }
+
+  async function saveSchedule(payload, scheduleId) {
+
+    const query = scheduleId
+      ? supabase.from('schedules').update(payload).eq('id', scheduleId)
       : supabase.from('schedules').insert(payload);
 
     const { error } = await query;
@@ -97,7 +123,7 @@ export default function TeacherDashboard({ profile }) {
       if (error.code === '23505') {
         setFeedback({
           type: 'error',
-          text: 'Você já possui uma aula cadastrada neste mesmo dia e horário.',
+          text: 'Não foi possível salvar: existe uma aula conflitante neste dia e horário.',
         });
       } else {
         setFeedback({ type: 'error', text: `Erro ao salvar: ${error.message}` });
@@ -107,10 +133,18 @@ export default function TeacherDashboard({ profile }) {
 
     setFeedback({
       type: 'success',
-      text: editingId ? 'Horário atualizado com sucesso!' : 'Novo horário cadastrado!',
+      text: scheduleId ? 'Horário atualizado com sucesso!' : 'Novo horário cadastrado!',
     });
     resetForm();
     loadData();
+  }
+
+  async function confirmPendingSchedule() {
+    if (!pendingConfirmation) return;
+    setConfirmingSchedule(true);
+    await pendingConfirmation.action();
+    setConfirmingSchedule(false);
+    setPendingConfirmation(null);
   }
 
   function handleDelete(id) {
@@ -343,6 +377,15 @@ export default function TeacherDashboard({ profile }) {
           </section>
         </div>
       </main>
+      <ConfirmModal
+        open={Boolean(pendingConfirmation)}
+        title={pendingConfirmation?.title || ''}
+        message={pendingConfirmation?.message || ''}
+        confirmLabel={pendingConfirmation?.confirmLabel || 'Confirmar'}
+        loading={confirmingSchedule}
+        onConfirm={confirmPendingSchedule}
+        onCancel={() => setPendingConfirmation(null)}
+      />
       <ConfirmModal
         open={Boolean(deleteId)}
         title="Remover aula da grade"
