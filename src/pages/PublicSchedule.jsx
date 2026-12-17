@@ -4,6 +4,8 @@ import { Filter, Clock, User, Sparkles } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DAYS_OF_WEEK, VALID_SLOTS } from '../lib/constants';
 
+const HIDE_TEACHERS_IN_PUBLIC_SCHEDULE = true;
+
 const MOCK_SCHEDULES = [
   {
     id: '1',
@@ -199,7 +201,7 @@ export default function PublicSchedule() {
           <div className="bg-white rounded-md border border-[#C5A059]/45 shadow-sm overflow-x-auto">
             <table className="w-full border-collapse min-w-[760px]">
               <thead>
-                <tr className="bg-[#0A0A0A] text-white text-left text-sm border-b border-[#C5A059]/40">
+                <tr className="bg-[#0A0A0A] text-white text-center text-sm border-b border-[#C5A059]/40">
                   <th className="py-3.5 px-4 font-semibold w-36 text-[#E5C585]">Horário</th>
                   {visibleDays.map((day) => (
                     <th key={day.value} className="py-3.5 px-4 font-semibold">
@@ -246,17 +248,22 @@ export default function PublicSchedule() {
                                   <div className="font-serif font-medium text-neutral-900 leading-snug">
                                     {cls.modalities?.name}
                                   </div>
-                                  <div className="text-xs font-medium text-neutral-600 mt-0.5">
-                                    Nível: {cls.level}
-                                  </div>
-                                  <div className="flex items-center gap-1 text-xs text-neutral-500 mt-1.5 pt-1 border-t border-neutral-100">
-                                    <User className="w-3 h-3 text-[#9A7630]" />
-                                    <span>
-                                      {cls.profiles?.full_name
-                                        ? `Prof. ${cls.profiles.full_name}`
-                                        : 'A definir'}
-                                    </span>
-                                  </div>
+                                  {cls.level && cls.level !== 'Não se aplica' && cls.level !== 'Livre' && (
+                                    <div className="text-xs font-medium text-neutral-600 mt-0.5">
+                                      {cls.level}
+                                    </div>
+                                  )}
+                                  {!HIDE_TEACHERS_IN_PUBLIC_SCHEDULE && (
+                                    <div className="flex items-center gap-1 text-xs text-neutral-500 mt-1.5 pt-1 border-t border-neutral-100">
+                                      <User className="w-3 h-3 text-[#9A7630]" />
+                                      <span>
+                                        {cls.profiles?.full_name
+                                          ? `Prof. ${cls.profiles.full_name}`
+                                          : 'A definir'}
+                                      </span>
+
+                                    </div>
+                                  )}
                                 </div>
                               ))}
                             </div>
