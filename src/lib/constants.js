@@ -18,11 +18,10 @@ export const VALID_SLOTS = [
 ];
 
 export const LEVELS = [
-  'Baby Class',
   'Iniciante',
   'Intermediário',
   'Avançado',
-  'Livre',
+  'Não se aplica',
 ];
 
 export const INTERNAL_EMAIL_DOMAIN = 'bddance.com';
